@@ -14,9 +14,12 @@ from brazilcep.exceptions import (
     ConnectionError,
     HTTPError,
     InvalidCEP,
+    InvalidResponse,
     JSONLoadError,
+    ProviderError,
     Timeout,
     TooManyRedirects,
+    TransportError,
     URLRequired,
 )
 
@@ -36,20 +39,36 @@ def test_lookup_signature(lookup: Callable, is_async: bool) -> None:
     assert parameters["proxies"].default is None
 
 
-def test_exception_hierarchy() -> None:
-    assert issubclass(BrazilCEPException, Exception)
-    for error in (
-        BlockedByFlood,
-        CEPNotFound,
-        ConnectionError,
-        HTTPError,
-        InvalidCEP,
-        JSONLoadError,
-        Timeout,
-        TooManyRedirects,
-        URLRequired,
-    ):
-        assert issubclass(error, BrazilCEPException)
+@pytest.mark.parametrize(
+    "error, parent",
+    [
+        (BrazilCEPException, Exception),
+        (InvalidCEP, BrazilCEPException),
+        (CEPNotFound, BrazilCEPException),
+        (TransportError, BrazilCEPException),
+        (ConnectionError, TransportError),
+        (Timeout, TransportError),
+        (HTTPError, TransportError),
+        (URLRequired, TransportError),
+        (TooManyRedirects, TransportError),
+        (ProviderError, BrazilCEPException),
+        (BlockedByFlood, ProviderError),
+        (InvalidResponse, ProviderError),
+        (JSONLoadError, InvalidResponse),
+    ],
+)
+def test_exception_hierarchy(error: type[Exception], parent: type[Exception]) -> None:
+    assert error.__bases__ == (parent,)
+    assert issubclass(error, BrazilCEPException)
+    assert error.__init__ is Exception.__init__
+    assert error().args == ()
+    assert error("message", 42).args == ("message", 42)
+    instance = error("message")
+    assert str(instance) == "message"
+    for category in (parent, BrazilCEPException):
+        with pytest.raises(category) as caught:
+            raise instance
+        assert caught.value is instance
 
 
 def test_web_services() -> None:

@@ -110,10 +110,10 @@ def test_fetch_address_success(requests_mock):
 @pytest.mark.parametrize(
     "status, error",
     [
-        (400, exceptions.BrazilCEPException),
+        (400, exceptions.ProviderError),
         (404, exceptions.CEPNotFound),
         (429, exceptions.BlockedByFlood),
-        (503, exceptions.BrazilCEPException),
+        (503, exceptions.ProviderError),
     ],
 )
 @pytest.mark.parametrize("body", ["", "{", "private error details"])
@@ -130,6 +130,9 @@ async def test_http_status(
     assert sync_error.type is async_error.type is error
     for exc in (sync_error.value, async_error.value):
         assert "private error details" not in str(exc)
+        if error is exceptions.ProviderError:
+            assert exc.args == (f"Unexpected error. Status code: {status}",)
+            assert exc.__cause__ is None
     assert not async_get.await_args.kwargs.get("raise_for_status", False)
     assert (
         sync_get.call_args.kwargs["url"]

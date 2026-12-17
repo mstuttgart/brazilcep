@@ -166,7 +166,53 @@ digits requested. The CEP, city and UF must be nonblank strings. Missing or
 null optional fields become empty strings. OpenCEP and ViaCEP preserve the
 `complemento` field as `complement`. ApiCEP returns an empty complement.
 Invalid field types, missing required values and mismatched CEPs raise
-`brazilcep.exceptions.BrazilCEPException`.
+`brazilcep.exceptions.InvalidResponse`.
+
+## Handling lookup errors
+
+All exception imports remain available from `brazilcep.exceptions`. Both lookup
+modes use the same hierarchy.
+
+```text
+BrazilCEPException
+├── InvalidCEP
+├── CEPNotFound
+├── TransportError
+│   ├── ConnectionError
+│   ├── Timeout
+│   ├── HTTPError
+│   ├── URLRequired
+│   └── TooManyRedirects
+└── ProviderError
+    ├── BlockedByFlood
+    └── InvalidResponse
+        └── JSONLoadError
+```
+
+Catch specific exceptions before their parents. `TransportError` covers recognized
+HTTP client failures. `ProviderError` covers rate limits, unexpected statuses and
+unusable responses. Its `InvalidResponse` subclass covers JSON and address errors.
+
+```python
+from brazilcep import exceptions, get_address_from_cep
+
+try:
+    address = get_address_from_cep("37503130")
+except exceptions.Timeout:
+    print("The request timed out.")
+except exceptions.TransportError as error:
+    print("HTTP client failure", error)
+except exceptions.InvalidResponse as error:
+    print("Invalid provider data", error)
+except exceptions.ProviderError as error:
+    print("Provider error", error)
+except exceptions.BrazilCEPException as error:
+    print("Lookup failed", error)
+```
+
+Existing `BrazilCEPException` handlers still catch every library exception.
+Code comparing exact types or direct bases should account for the new categories.
+Public argument errors still use `ValueError`, `TypeError` and `KeyError` where applicable.
 
 ## Supported Web Services
 

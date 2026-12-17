@@ -187,9 +187,9 @@ async def test_aiohttp_get_client_error() -> None:
     """
 
     with patch("brazilcep.utils.aiohttp.ClientSession.get", side_effect=aiohttp.ClientError):
-        with pytest.raises(exceptions.BrazilCEPException) as caught:
+        with pytest.raises(exceptions.TransportError) as caught:
             await utils.aiohttp_get(URL)
-        assert caught.type is exceptions.BrazilCEPException
+        assert caught.type is exceptions.TransportError
 
 
 @pytest.mark.asyncio
@@ -213,11 +213,12 @@ async def test_raise_for_status() -> None:
     response.raise_for_status.side_effect = error
 
     with patch("brazilcep.utils.aiohttp.ClientSession.get", return_value=response):
-        with pytest.raises(exceptions.BrazilCEPException) as caught:
+        with pytest.raises(exceptions.HTTPError) as caught:
             await utils.aiohttp_get(URL, raise_for_status=True)
     response.raise_for_status.assert_called_once_with()
-    assert caught.type is exceptions.BrazilCEPException
+    assert caught.type is exceptions.HTTPError
     assert caught.value.args == (error,)
+    assert caught.value.__cause__ is error
 
 
 @pytest.mark.asyncio
@@ -431,3 +432,41 @@ def test_none_proxy_excludes_matching_environment_entry(requests_mock: Mocker) -
         assert utils.requests_get(URL, proxies=proxies) == (200, "ok")
     assert requests_mock.last_request.proxies == {"http": "http://plain.invalid"}
     assert proxies == {"https": None}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "sync_error, async_error, expected",
+    [
+        (
+            requests.RequestException("failure"),
+            aiohttp.ClientError("failure"),
+            exceptions.TransportError,
+        ),
+        (
+            requests.HTTPError("failure"),
+            aiohttp.ClientResponseError(MagicMock(real_url=URL), (), status=500),
+            exceptions.HTTPError,
+        ),
+        (
+            requests.TooManyRedirects("failure"),
+            aiohttp.TooManyRedirects(MagicMock(real_url=URL), ()),
+            exceptions.TooManyRedirects,
+        ),
+        (TypeError("bug"), TypeError("bug"), exceptions.BrazilCEPException),
+    ],
+)
+async def test_transport_exception_parity(
+    sync_error: Exception, async_error: Exception, expected: type[Exception]
+) -> None:
+    with patch("brazilcep.utils.requests.get", side_effect=sync_error):
+        with pytest.raises(expected) as sync_caught:
+            utils.requests_get(URL)
+    with patch("brazilcep.utils.aiohttp.ClientSession.get", side_effect=async_error):
+        with pytest.raises(expected) as async_caught:
+            await utils.aiohttp_get(URL)
+    for caught, original in ((sync_caught, sync_error), (async_caught, async_error)):
+        assert caught.type is expected
+        assert caught.value.args == (original,)
+        assert str(caught.value) == str(original)
+        assert caught.value.__cause__ is original

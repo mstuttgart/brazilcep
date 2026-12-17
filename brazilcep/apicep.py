@@ -38,7 +38,7 @@ def __format_response(response: dict[str, object], requested_cep: str) -> Addres
         Six strings with empty strings for missing or null optional fields.
 
     Raises:
-        exceptions.BrazilCEPException: If a field is invalid or the CEP differs.
+        exceptions.InvalidResponse: If a field is invalid or the CEP differs.
     """
     fields = {
         "district": response.get("district"),
@@ -64,8 +64,8 @@ def __handle_response(status_code: int, text: str, requested_cep: str) -> Addres
 
     Raises:
         exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
-        exceptions.BrazilCEPException: If the response has an unexpected HTTP status,
-            a non-object JSON root, invalid address fields or a mismatched CEP.
+        exceptions.InvalidResponse: If the JSON root or address is invalid.
+        exceptions.ProviderError: If the provider returns an unexpected HTTP status.
         exceptions.InvalidCEP: If the API indicates the provided CEP (postal code) is invalid.
         exceptions.BlockedByFlood: If the API blocks the request due to excessive usage (rate limiting).
         exceptions.CEPNotFound: If the API indicates the requested CEP (postal code) was not found.
@@ -84,7 +84,7 @@ def __handle_response(status_code: int, text: str, requested_cep: str) -> Addres
         raise exceptions.BlockedByFlood()
 
     else:
-        raise exceptions.BrazilCEPException(f"Unexpected error. Status code: {status_code}")
+        raise exceptions.ProviderError(f"Unexpected error. Status code: {status_code}")
 
 
 def fetch_address(
@@ -103,6 +103,7 @@ def fetch_address(
         proxies (Mapping[str, str | None] | None, optional): Full proxy mapping for Requests.
 
     Raises:
+        exceptions.TransportError: If the HTTP client reports a request failure.
         exceptions.ConnectionError: Raised when a connection error occurs.
         exceptions.HTTPError: Raised for HTTP errors.
         exceptions.URLRequired: Raised when an invalid URL is used for the request.
@@ -112,8 +113,8 @@ def fetch_address(
         exceptions.BlockedByFlood: Raised when the API blocks the request due to excessive usage.
         exceptions.CEPNotFound: Raised when the requested CEP is not found.
         exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
-        exceptions.BrazilCEPException: If the response has an unexpected HTTP status,
-            a non-object JSON root, invalid address fields or a mismatched CEP.
+        exceptions.InvalidResponse: If the JSON root or address is invalid.
+        exceptions.ProviderError: If the provider returns an unexpected HTTP status.
 
     Returns:
         Address: A dictionary containing the formatted address data.
@@ -140,6 +141,7 @@ async def async_fetch_address(
         proxies (Mapping[str, str | None] | None, optional): Only the ``https`` proxy is used.
 
     Raises:
+        exceptions.TransportError: If the HTTP client reports a request failure.
         exceptions.ConnectionError: Raised when a connection error occurs.
         exceptions.HTTPError: Raised for HTTP errors.
         exceptions.URLRequired: Raised when an invalid URL is used for the request.
@@ -149,8 +151,8 @@ async def async_fetch_address(
         exceptions.BlockedByFlood: Raised when the API blocks the request due to excessive usage.
         exceptions.CEPNotFound: Raised when the requested CEP is not found.
         exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
-        exceptions.BrazilCEPException: If the response has an unexpected HTTP status,
-            a non-object JSON root, invalid address fields or a mismatched CEP.
+        exceptions.InvalidResponse: If the JSON root or address is invalid.
+        exceptions.ProviderError: If the provider returns an unexpected HTTP status.
 
     Returns:
         Address: A dictionary containing the formatted address data.

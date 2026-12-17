@@ -111,9 +111,12 @@ def get_address_from_cep(
             than eight ASCII digits.
         KeyError: If the specified web service is not supported.
         brazilcep.exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
-        brazilcep.exceptions.BrazilCEPException: If the decoded JSON is not an object
-            or the provider returns an unexpected HTTP status, invalid address
-            fields or a different CEP.
+        brazilcep.exceptions.InvalidResponse: If the JSON root or address is invalid,
+            including a returned CEP that differs from the request.
+        brazilcep.exceptions.CEPNotFound: If the provider cannot find the CEP.
+        brazilcep.exceptions.ProviderError: If the provider returns an unexpected status.
+        brazilcep.exceptions.TransportError: If the HTTP client reports a request failure.
+        brazilcep.exceptions.BrazilCEPException: For other errors wrapped by the transport.
         brazilcep.exceptions.BlockedByFlood: If any provider returns HTTP 429
             (Too Many Requests).
 
@@ -168,9 +171,12 @@ async def async_get_address_from_cep(
             than eight ASCII digits.
         KeyError: If the specified web service is not supported.
         brazilcep.exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
-        brazilcep.exceptions.BrazilCEPException: If the decoded JSON is not an object
-            or the provider returns an unexpected HTTP status, invalid address
-            fields or a different CEP.
+        brazilcep.exceptions.InvalidResponse: If the JSON root or address is invalid,
+            including a returned CEP that differs from the request.
+        brazilcep.exceptions.CEPNotFound: If the provider cannot find the CEP.
+        brazilcep.exceptions.ProviderError: If the provider returns an unexpected status.
+        brazilcep.exceptions.TransportError: If the HTTP client reports a request failure.
+        brazilcep.exceptions.BrazilCEPException: For other errors wrapped by the transport.
         brazilcep.exceptions.BlockedByFlood: If any provider returns HTTP 429
             (Too Many Requests).
 

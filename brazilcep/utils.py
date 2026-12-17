@@ -24,25 +24,25 @@ def _validate_address(address: dict[str, object], requested_cep: str) -> Address
         The validated address containing only strings.
 
     Raises:
-        exceptions.BrazilCEPException: If a field is invalid or the CEP differs.
+        exceptions.InvalidResponse: If a field is invalid or the CEP differs.
     """
     for field in ("cep", "city", "uf"):
         value = address[field]
         if not isinstance(value, str) or not value.strip():
-            raise exceptions.BrazilCEPException(f"Expected a nonblank string for {field}.")
+            raise exceptions.InvalidResponse(f"Expected a nonblank string for {field}.")
 
     for field in ("street", "district", "complement"):
         value = address[field]
         if value is None:
             address[field] = ""
         elif not isinstance(value, str):
-            raise exceptions.BrazilCEPException(f"Expected a string or null for {field}.")
+            raise exceptions.InvalidResponse(f"Expected a string or null for {field}.")
 
     # All six keys now contain strings. The loops cannot narrow a dict to a TypedDict.
     validated = cast(Address, address)
     digits = NUMBERS.sub("", validated["cep"])
     if len(digits) != 8 or digits != NUMBERS.sub("", requested_cep):
-        raise exceptions.BrazilCEPException("Returned cep must match the eight requested digits.")
+        raise exceptions.InvalidResponse("Returned cep must match the eight requested digits.")
 
     return validated
 
@@ -58,7 +58,7 @@ def _decode_json_object(text: str) -> dict[str, object]:
 
     Raises:
         exceptions.JSONLoadError: If the body is not valid JSON.
-        exceptions.BrazilCEPException: If the top-level value is not an object.
+        exceptions.InvalidResponse: If the top-level value is not an object.
     """
     try:
         payload: object = json.loads(text)
@@ -66,7 +66,7 @@ def _decode_json_object(text: str) -> dict[str, object]:
         raise exceptions.JSONLoadError("Provider returned invalid JSON.") from exc
 
     if not isinstance(payload, dict):
-        raise exceptions.BrazilCEPException("Expected a JSON object from the provider.")
+        raise exceptions.InvalidResponse("Expected a JSON object from the provider.")
 
     return payload
 
@@ -92,7 +92,10 @@ async def aiohttp_get(
     Raises:
         exceptions.Timeout: Raised when the request times out.
         exceptions.ConnectionError: Raised for connection-related errors.
-        exceptions.BrazilCEPException: Raised for any general exception during the request.
+        exceptions.TooManyRedirects: Raised when the redirect limit is reached.
+        exceptions.HTTPError: Raised for HTTP response errors from aiohttp.
+        exceptions.TransportError: Raised for other HTTP client failures.
+        exceptions.BrazilCEPException: Raised for other exceptions during the request.
     """
     try:
         async with aiohttp.ClientSession() as session:
@@ -112,7 +115,16 @@ async def aiohttp_get(
     except aiohttp.ClientConnectionError as exc:
         raise exceptions.ConnectionError(exc) from exc
 
-    except (aiohttp.ClientError, Exception) as exc:
+    except aiohttp.TooManyRedirects as exc:
+        raise exceptions.TooManyRedirects(exc) from exc
+
+    except aiohttp.ClientResponseError as exc:
+        raise exceptions.HTTPError(exc) from exc
+
+    except aiohttp.ClientError as exc:
+        raise exceptions.TransportError(exc) from exc
+
+    except Exception as exc:
         raise exceptions.BrazilCEPException(exc) from exc
 
 
@@ -136,7 +148,8 @@ def requests_get(
         exceptions.URLRequired: Raised for invalid URLs.
         exceptions.TooManyRedirects: Raised for too many redirects.
         exceptions.Timeout: Raised for request timeouts.
-        exceptions.BrazilCEPException: Raised for any general exception during the request.
+        exceptions.TransportError: Raised for other HTTP client failures.
+        exceptions.BrazilCEPException: Raised for other exceptions during the request.
     """
     try:
         # Requests mutates the copy during merging and uses None to remove proxy
@@ -159,6 +172,9 @@ def requests_get(
 
     except requests.exceptions.TooManyRedirects as exc:
         raise exceptions.TooManyRedirects(exc) from exc
+
+    except requests.exceptions.RequestException as exc:
+        raise exceptions.TransportError(exc) from exc
 
     except Exception as exc:
         raise exceptions.BrazilCEPException(exc) from exc

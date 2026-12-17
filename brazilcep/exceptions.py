@@ -2,23 +2,10 @@
 brazilcep.exceptions
 ~~~~~~~~~~~~~~~~~~~~
 
-This module defines custom exceptions used in the BrazilCEP library.
-
-These exceptions are designed to handle various error scenarios that may occur
-when interacting with the BrazilCEP library, such as invalid input, connection
-issues, or HTTP-related errors.
-
-Classes:
-    - BrazilCEPException: Base class for all exceptions in the BrazilCEP library.
-    - InvalidCEP: Raised when an invalid CEP (postal code) is provided.
-    - CEPNotFound: Raised when a requested CEP cannot be found.
-    - BlockedByFlood: Raised when requests are blocked due to excessive traffic.
-    - ConnectionError: Raised when a connection error occurs.
-    - HTTPError: Raised when an HTTP error is encountered.
-    - URLRequired: Raised when an invalid or missing URL is used for a request.
-    - TooManyRedirects: Raised when too many redirects occur during a request.
-    - Timeout: Raised when a request exceeds the allowed time limit.
-    - JSONLoadError: Raised when a JSON parsing operation fails.
+Catch specific exceptions before their parent categories. TransportError groups
+recognized HTTP client failures. ProviderError covers provider status and data
+errors, including InvalidResponse and its JSONLoadError subclass. InvalidCEP
+and CEPNotFound remain direct subclasses of BrazilCEPException.
 
 :copyright: (c) 2023 by Michell Stuttgart.
 :license: MIT, see LICENSE for more details.
@@ -26,60 +13,52 @@ Classes:
 
 
 class BrazilCEPException(Exception):
-    """
-    Base class for exceptions
-    """
+    """Base class for all BrazilCEP exceptions."""
 
 
 class InvalidCEP(BrazilCEPException):
-    """
-    Exception raised for invalid CEP requests
-    """
+    """The CEP is invalid."""
 
 
 class CEPNotFound(BrazilCEPException):
-    """
-    Exception raised when a CEP is not found
-    """
+    """The provider could not find the CEP."""
 
 
-class BlockedByFlood(BrazilCEPException):
-    """
-    Exception raised due to a flood of requests being blocked
-    """
+class TransportError(BrazilCEPException):
+    """The HTTP client reported a request or transport failure."""
 
 
-class ConnectionError(BrazilCEPException):
-    """
-    Exception raised by a BrazilCEP connection error
-    """
+class ConnectionError(TransportError):
+    """The HTTP client could not establish or maintain a connection."""
 
 
-class HTTPError(BrazilCEPException):
-    """
-    Exception raised by HTTP error
-    """
+class Timeout(TransportError):
+    """The request timed out."""
 
 
-class URLRequired(BrazilCEPException):
-    """
-    Exception raised for using an invalid URL to make a request
-    """
+class HTTPError(TransportError):
+    """The HTTP client raised an HTTP response error."""
 
 
-class TooManyRedirects(BrazilCEPException):
-    """
-    Exception raised by too many redirects
-    """
+class URLRequired(TransportError):
+    """The request requires a valid URL."""
 
 
-class Timeout(BrazilCEPException):
-    """
-    Exception raised when a request times out
-    """
+class TooManyRedirects(TransportError):
+    """The HTTP client reached its redirect limit."""
 
 
-class JSONLoadError(BrazilCEPException):
-    """
-    Exception raised when a JSON loading operation fails
-    """
+class ProviderError(BrazilCEPException):
+    """The provider returned an unexpected status or an unusable response."""
+
+
+class BlockedByFlood(ProviderError):
+    """The provider rate-limited the request (HTTP 429)."""
+
+
+class InvalidResponse(ProviderError):
+    """The response violates the JSON or address contract."""
+
+
+class JSONLoadError(InvalidResponse):
+    """The response body could not be decoded as JSON."""

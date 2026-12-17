@@ -53,7 +53,7 @@ provider fields.
   ApiCEP keeps the street text before the first ``" - até"``.
 
 Invalid required values, incompatible field types and mismatched CEPs raise
-:exc:`~brazilcep.exceptions.BrazilCEPException`. Callers that previously received
+:exc:`~brazilcep.exceptions.InvalidResponse`. Callers that previously received
 incomplete addresses or values such as numbers and booleans should handle this
 exception. These checks do not verify geographic accuracy.
 
@@ -174,25 +174,41 @@ The possible values for the `webservice` parameter are:
 Errors and Exceptions
 ---------------------
 
-BrazilCEP provides a set of exceptions to handle errors during the query process:
+Catch the most specific errors first. For example, a timeout is a
+``TransportError``, and a malformed address raises ``InvalidResponse``, a
+``ProviderError``. The same handlers work around an awaited lookup.
 
-- :exc:`~brazilcep.exceptions.InvalidCEP`: Raised when an invalid CEP is provided.
-- :exc:`~brazilcep.exceptions.CEPNotFound`: Raised when the CEP is not found in the selected API.
-- :exc:`~brazilcep.exceptions.BlockedByFlood`: Raised when too many CEP requests are made in a short period.
-- :exc:`~brazilcep.exceptions.ConnectionError`: Raised when a connection error occurs.
-- :exc:`~brazilcep.exceptions.HTTPError`: Raised when an HTTP error occurs.
-- :exc:`~brazilcep.exceptions.URLRequired`: Raised when an invalid URL is used for a CEP request.
-- :exc:`~brazilcep.exceptions.TooManyRedirects`: Raised when too many redirects occur.
-- :exc:`~brazilcep.exceptions.Timeout`: Raised when a request times out.
+.. code-block:: python
+
+    from brazilcep import exceptions, get_address_from_cep
+
+    try:
+        address = get_address_from_cep("37503130")
+    except exceptions.Timeout:
+        print("The request timed out.")
+    except exceptions.TransportError as error:
+        print("HTTP client failure", error)
+    except exceptions.InvalidResponse as error:
+        print("Invalid provider data", error)
+    except exceptions.ProviderError as error:
+        print("Provider error", error)
+    except exceptions.BrazilCEPException as error:
+        print("Lookup failed", error)
+
+``TransportError`` groups recognized HTTP client failures. A response error
+raised by the client becomes ``HTTPError``. When a provider returns an HTTP
+status, BrazilCEP applies that provider's mapping. HTTP 429 raises
+``BlockedByFlood``. Unexpected statuses raise ``ProviderError``. ``InvalidCEP``
+and ``CEPNotFound`` remain direct subclasses of ``BrazilCEPException``.
 
 For HTTP 200 responses, both lookup functions check JSON syntax first.
 Malformed JSON, an empty body or whitespace alone raises
 :exc:`~brazilcep.exceptions.JSONLoadError`. Its ``__cause__`` is the original
-``json.JSONDecodeError``. You can catch ``JSONLoadError`` with an existing
-``BrazilCEPException`` handler.
+``json.JSONDecodeError``. You can catch ``JSONLoadError`` through
+``InvalidResponse``, ``ProviderError`` or ``BrazilCEPException``.
 
 A valid JSON value must also be an object. Arrays, strings, numbers, booleans
-and ``null`` raise :exc:`~brazilcep.exceptions.BrazilCEPException`. An empty
+and ``null`` raise :exc:`~brazilcep.exceptions.InvalidResponse`. An empty
 object (``{}``) passes JSON decoding but fails address validation because the
 required fields are missing.
 

@@ -26,6 +26,8 @@ async def test_invalid_json(
         await async_get_address_from_cep("01001000", service)
     assert sync_error.type is async_error.type is exceptions.JSONLoadError
     for error in (sync_error.value, async_error.value):
+        assert error.args == ("Provider returned invalid JSON.",)
+        assert isinstance(error, exceptions.ProviderError)
         assert isinstance(error.__cause__, json.JSONDecodeError)
         assert error.__cause__.doc == body
         assert "private" not in str(error)
@@ -39,13 +41,15 @@ async def test_non_object_json(
 ) -> None:
     sync_get, async_get = transports
     sync_get.return_value = async_get.return_value = (200, body)
-    with pytest.raises(exceptions.BrazilCEPException) as sync_error:
+    with pytest.raises(exceptions.InvalidResponse) as sync_error:
         get_address_from_cep("01001000", service)
-    with pytest.raises(exceptions.BrazilCEPException) as async_error:
+    with pytest.raises(exceptions.InvalidResponse) as async_error:
         await async_get_address_from_cep("01001000", service)
-    assert sync_error.type is async_error.type is exceptions.BrazilCEPException
+    assert sync_error.type is async_error.type is exceptions.InvalidResponse
     for error in (sync_error.value, async_error.value):
         assert "private" not in str(error)
+        assert error.args == ("Expected a JSON object from the provider.",)
+        assert error.__cause__ is None
 
 
 def test_decoder_accepts_empty_object() -> None:
@@ -121,16 +125,29 @@ def address_payload(service: WebService) -> dict:
 
 
 async def assert_invalid_address(
-    service: WebService, payload: dict, field: str, transports: tuple[Mock, AsyncMock]
+    service: WebService,
+    payload: dict,
+    field: str,
+    transports: tuple[Mock, AsyncMock],
+    *,
+    message: str | None = None,
 ) -> None:
     sync_get, async_get = transports
     sync_get.return_value = async_get.return_value = (200, json.dumps(payload))
-    with pytest.raises(exceptions.BrazilCEPException) as sync_error:
+    with pytest.raises(exceptions.InvalidResponse) as sync_error:
         get_address_from_cep("01001000", service)
-    with pytest.raises(exceptions.BrazilCEPException) as async_error:
+    with pytest.raises(exceptions.InvalidResponse) as async_error:
         await async_get_address_from_cep("01001000", service)
-    assert sync_error.type is async_error.type is exceptions.BrazilCEPException
+    assert sync_error.type is async_error.type is exceptions.InvalidResponse
+    if message is None:
+        message = (
+            f"Expected a nonblank string for {field}."
+            if field in ("cep", "city", "uf")
+            else f"Expected a string or null for {field}."
+        )
     for error in (sync_error.value, async_error.value):
+        assert error.args == (message,)
+        assert error.__cause__ is None
         assert field in str(error)
         assert json.dumps(payload) not in str(error)
 
@@ -178,7 +195,13 @@ async def test_invalid_returned_cep(
 ) -> None:
     payload = address_payload(service)
     payload[SOURCES[service]["cep"]] = returned
-    await assert_invalid_address(service, payload, "cep", transports)
+    await assert_invalid_address(
+        service,
+        payload,
+        "cep",
+        transports,
+        message="Returned cep must match the eight requested digits.",
+    )
 
 
 @pytest.mark.asyncio

@@ -37,17 +37,43 @@ separately at runtime. The annotation does not enforce later dictionary edits.
 Exceptions
 ----------
 
-The following exceptions are available in BrazilCEP:
+Existing imports from ``brazilcep.exceptions`` remain valid. Synchronous and
+asynchronous lookups use the same hierarchy.
+
+.. code-block:: text
+
+    BrazilCEPException
+    ├── InvalidCEP
+    ├── CEPNotFound
+    ├── TransportError
+    │   ├── ConnectionError
+    │   ├── Timeout
+    │   ├── HTTPError
+    │   ├── URLRequired
+    │   └── TooManyRedirects
+    └── ProviderError
+        ├── BlockedByFlood
+        └── InvalidResponse
+            └── JSONLoadError
+
+Catching ``BrazilCEPException`` still handles every library exception. Code that
+checks exact types or direct bases may need updating. Use ``except`` or
+``isinstance`` to include subclasses. Public input checks can still raise
+``ValueError``, ``TypeError`` and ``KeyError`` independently.
 
 .. autoexception:: brazilcep.exceptions.BrazilCEPException
+.. autoexception:: brazilcep.exceptions.InvalidCEP
+.. autoexception:: brazilcep.exceptions.CEPNotFound
+.. autoexception:: brazilcep.exceptions.TransportError
 .. autoexception:: brazilcep.exceptions.ConnectionError
+.. autoexception:: brazilcep.exceptions.Timeout
 .. autoexception:: brazilcep.exceptions.HTTPError
 .. autoexception:: brazilcep.exceptions.URLRequired
 .. autoexception:: brazilcep.exceptions.TooManyRedirects
-.. autoexception:: brazilcep.exceptions.Timeout
-.. autoexception:: brazilcep.exceptions.InvalidCEP
-.. autoexception:: brazilcep.exceptions.CEPNotFound
+.. autoexception:: brazilcep.exceptions.ProviderError
 .. autoexception:: brazilcep.exceptions.BlockedByFlood
+.. autoexception:: brazilcep.exceptions.InvalidResponse
+.. autoexception:: brazilcep.exceptions.JSONLoadError
 
 Webservices
 -----------
