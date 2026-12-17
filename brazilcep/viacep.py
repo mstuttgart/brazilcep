@@ -65,6 +65,7 @@ def __handle_response(status_code: int, text: str) -> dict:
     Raises:
         exceptions.CEPNotFound: If the CEP is not found in the API response.
         exceptions.InvalidCEP: If the provided CEP is invalid.
+        exceptions.BlockedByFlood: If the provider returns HTTP 429 (Too Many Requests).
         exceptions.BrazilCEPException: For any other errors with the API response.
 
     Returns:
@@ -83,6 +84,9 @@ def __handle_response(status_code: int, text: str) -> dict:
 
     if status_code == 400:
         raise exceptions.InvalidCEP("The provided CEP is invalid.")
+
+    if status_code == 429:
+        raise exceptions.BlockedByFlood()
 
     raise exceptions.BrazilCEPException(f"Unexpected error. Status code: {status_code}")
 
@@ -110,6 +114,7 @@ def fetch_address(
         exceptions.Timeout: Raised if the request times out.
         exceptions.InvalidCEP: Raised if the provided CEP is invalid.
         exceptions.CEPNotFound: Raised if the CEP is not found in the API response.
+        exceptions.BlockedByFlood: If the provider returns HTTP 429 (Too Many Requests).
         exceptions.BrazilCEPException: Base class for other exceptions.
 
     Returns:
@@ -142,6 +147,7 @@ async def async_fetch_address(
         exceptions.Timeout: Raised if the request times out.
         exceptions.InvalidCEP: Raised if the provided CEP is invalid.
         exceptions.CEPNotFound: Raised if the CEP is not found in the API response.
+        exceptions.BlockedByFlood: If the provider returns HTTP 429 (Too Many Requests).
         exceptions.BrazilCEPException: Base class for other exceptions.
 
     Returns:

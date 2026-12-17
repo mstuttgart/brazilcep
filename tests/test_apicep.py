@@ -126,6 +126,7 @@ async def test_http_status(
     with pytest.raises(error) as async_error:
         await async_get_address_from_cep(cep, WebService.APICEP)
     assert sync_error.type is async_error.type is error
+    assert not async_get.await_args.kwargs.get("raise_for_status", False)
     assert (
         sync_get.call_args.kwargs["url"]
         == async_get.await_args.kwargs["url"]

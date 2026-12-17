@@ -90,6 +90,8 @@ def get_address_from_cep(
         ValueError: If the CEP is not a non-empty string or a numeric timeout
             is nonpositive or nonfinite.
         KeyError: If the specified web service is not supported.
+        brazilcep.exceptions.BlockedByFlood: If any provider returns HTTP 429
+            (Too Many Requests).
 
     Returns:
         dict: A dictionary containing the address data corresponding to the queried CEP.
@@ -134,6 +136,8 @@ async def async_get_address_from_cep(
         ValueError: If the CEP is not a non-empty string or a numeric timeout
             is nonpositive or nonfinite.
         KeyError: If the specified web service is not supported.
+        brazilcep.exceptions.BlockedByFlood: If any provider returns HTTP 429
+            (Too Many Requests).
 
     Returns:
         dict: A dictionary containing the address data corresponding to the queried CEP.

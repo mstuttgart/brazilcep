@@ -400,3 +400,17 @@ def test_requests_environment_proxies_preserve_input(requests_mock: Mocker) -> N
     ):
         get_address_from_cep("01001000", proxies=proxies)
     assert proxies == {"https": "http://secure.invalid"}
+
+
+@pytest.mark.asyncio
+async def test_transports_return_rate_limit_response(requests_mock: Mocker) -> None:
+    body = "Too many requests"
+    requests_mock.get(URL, status_code=429, text=body)
+    assert utils.requests_get(URL) == (429, body)
+
+    with patch("brazilcep.utils.aiohttp.ClientSession.get") as get:
+        response = get.return_value.__aenter__.return_value
+        response.status = 429
+        response.text = AsyncMock(return_value=body)
+        assert await utils.aiohttp_get(URL) == (429, body)
+        response.raise_for_status.assert_not_called()
