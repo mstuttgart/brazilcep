@@ -300,3 +300,103 @@ async def test_transport_options(service: WebService, url: str, body: str) -> No
             assert async_get.call_args.args == (url,)
             assert async_get.call_args.kwargs["timeout"].total == timeout
             assert async_get.call_args.kwargs.get("proxy") is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("timeout", [None, 2, 0.25])
+async def test_timeout_settings(timeout: int | float | None) -> None:
+    body = '{"cep":"01001-000","localidade":"São Paulo","uf":"SP"}'
+    with patch("brazilcep.utils.requests.get") as get:
+        get.return_value.status_code = 200
+        get.return_value.text = body
+        get_address_from_cep("01001000", timeout=timeout)
+        assert get.call_args.kwargs["timeout"] == timeout
+
+    with patch("brazilcep.utils.aiohttp.ClientSession.get") as async_get:
+        response = async_get.return_value.__aenter__.return_value
+        response.status = 200
+        response.text = AsyncMock(return_value=body)
+        await async_get_address_from_cep("01001000", timeout=timeout)
+        config = async_get.call_args.kwargs["timeout"]
+        assert isinstance(config, aiohttp.ClientTimeout)
+        assert config.total == timeout
+        assert config.connect is config.sock_connect is config.sock_read is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("asynchronous", [False, True])
+@pytest.mark.parametrize(
+    "timeout, error",
+    [
+        (0, ValueError),
+        (-1, ValueError),
+        (-0.5, ValueError),
+        (float("nan"), ValueError),
+        (float("inf"), ValueError),
+        (float("-inf"), ValueError),
+        (True, TypeError),
+        (False, TypeError),
+        ("5", TypeError),
+        ((1, 2), TypeError),
+    ],
+)
+async def test_invalid_timeout(asynchronous: bool, timeout: object, error: type[Exception]) -> None:
+    with (
+        patch("brazilcep.utils.requests.get", side_effect=AssertionError) as get,
+        patch("brazilcep.utils.aiohttp.ClientSession", side_effect=AssertionError) as session,
+    ):
+        with pytest.raises(error) as caught:
+            if asynchronous:
+                await async_get_address_from_cep("01001000", timeout=timeout)
+            else:
+                get_address_from_cep("01001000", timeout=timeout)
+        assert caught.type is error
+        get.assert_not_called()
+        session.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("service", list(WebService))
+@pytest.mark.parametrize(
+    "proxies, expected",
+    [
+        (None, None),
+        ({}, None),
+        ({"http": "http://plain.invalid"}, None),
+        ({"https": "http://secure.invalid"}, "http://secure.invalid"),
+        (
+            {"http": "http://plain.invalid", "https": "http://secure.invalid"},
+            "http://secure.invalid",
+        ),
+    ],
+)
+async def test_proxy_settings(
+    service: WebService, proxies: dict | None, expected: str | None
+) -> None:
+    original = None if proxies is None else proxies.copy()
+    with patch("brazilcep.utils.requests.get", side_effect=requests.ConnectionError) as get:
+        with pytest.raises(exceptions.ConnectionError):
+            get_address_from_cep("01001000", service, proxies=proxies)
+        assert get.call_args.kwargs["proxies"] == original
+        assert proxies == original
+
+    with patch(
+        "brazilcep.utils.aiohttp.ClientSession.get", side_effect=aiohttp.ClientConnectionError
+    ) as async_get:
+        with pytest.raises(exceptions.ConnectionError):
+            await async_get_address_from_cep("01001000", service, proxies=proxies)
+        assert async_get.call_args.kwargs.get("proxy") == expected
+        assert proxies == original
+
+
+def test_requests_environment_proxies_preserve_input(requests_mock: Mocker) -> None:
+    proxies = {"https": "http://secure.invalid"}
+    requests_mock.get(
+        "https://opencep.com/v1/01001000",
+        json={"cep": "01001-000", "localidade": "São Paulo", "uf": "SP"},
+    )
+    with patch(
+        "requests.sessions.get_environ_proxies", return_value={"http": "http://env.invalid"}
+    ):
+        get_address_from_cep("01001000", proxies=proxies)
+    assert proxies == {"https": "http://secure.invalid"}

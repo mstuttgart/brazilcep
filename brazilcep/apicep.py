@@ -93,7 +93,9 @@ def __handle_response(status_code: int, text: str):
         )
 
 
-def fetch_address(cep: str, timeout: None | int = None, proxies: None | dict = None) -> dict:
+def fetch_address(
+    cep: str, timeout: int | float | None = None, proxies: None | dict = None
+) -> dict:
     """
     Fetch address data from the ApiCEP web service using a given CEP.
 
@@ -102,8 +104,9 @@ def fetch_address(cep: str, timeout: None | int = None, proxies: None | dict = N
 
     Args:
         cep (str): The CEP to be searched.
-        timeout (Union[None, int], optional): The number of seconds to wait for the server to respond. Defaults to None.
-        proxies (Union[None, dict], optional): A dictionary mapping protocol to the URL of the proxy. Defaults to None.
+        timeout (int | float | None, optional): Requests connection and read inactivity limits
+            in seconds. None disables the timeout.
+        proxies (dict | None, optional): Full proxy mapping for Requests.
 
     Raises:
         exceptions.ConnectionError: Raised when a connection error occurs.
@@ -126,7 +129,7 @@ def fetch_address(cep: str, timeout: None | int = None, proxies: None | dict = N
 
 
 async def async_fetch_address(
-    cep: str, timeout: None | int = None, proxies: None | dict = None
+    cep: str, timeout: int | float | None = None, proxies: None | dict = None
 ) -> dict:
     """
     Fetch address data asynchronously from the ApiCEP web service using a given CEP.
@@ -136,8 +139,9 @@ async def async_fetch_address(
 
     Args:
         cep (str): The CEP to be searched.
-        timeout (Union[None, int], optional): The number of seconds to wait for the server to respond. Defaults to None.
-        proxies (Union[None, dict], optional): A dictionary mapping protocol to the URL of the proxy. Defaults to None.
+        timeout (int | float | None, optional): aiohttp total request limit
+            in seconds. None disables the timeout.
+        proxies (dict | None, optional): Only the ``https`` proxy is used.
 
     Raises:
         exceptions.ConnectionError: Raised when a connection error occurs.
@@ -156,5 +160,7 @@ async def async_fetch_address(
     # apicep exige que o CEP esteja no formato XXXXX-XXX
     cep = f"{cep[:5]}-{cep[5:]}"
 
-    status_code, text = await utils.aiohttp_get(url=URL.format(cep), timeout=timeout)
+    status_code, text = await utils.aiohttp_get(
+        url=URL.format(cep), timeout=timeout, proxies=proxies
+    )
     return __handle_response(status_code=status_code, text=text)

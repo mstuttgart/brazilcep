@@ -7,15 +7,19 @@ from . import exceptions
 
 
 async def aiohttp_get(
-    url: str, timeout: int | None = None, raise_for_status: bool = False
+    url: str,
+    timeout: int | float | None = None,
+    raise_for_status: bool = False,
+    proxies: dict | None = None,
 ) -> tuple[int, str]:
     """
     Perform an asynchronous GET request using aiohttp.
 
     Args:
         url (str): The URL to request.
-        timeout (Optional[int]): Timeout in seconds for the request. Defaults to None.
-        raise_for_status (bool): Whether to raise an exception for HTTP errors. Deafults to False.
+        timeout (int | float | None): Total seconds for the request, or None for no limit.
+        raise_for_status (bool): Whether to raise an exception for HTTP errors. Defaults to False.
+        proxies (dict | None): Only the ``https`` proxy is used.
 
     Returns:
         tuple[int, str]: The HTTP status code and response text.
@@ -27,9 +31,10 @@ async def aiohttp_get(
     """
     try:
         async with aiohttp.ClientSession() as session:
-            client_timeout = aiohttp.ClientTimeout(total=timeout or 30)
+            client_timeout = aiohttp.ClientTimeout(total=timeout)
+            proxy = proxies.get("https") if proxies is not None else None
 
-            async with session.get(url, timeout=client_timeout) as response:
+            async with session.get(url, timeout=client_timeout, proxy=proxy) as response:
                 if raise_for_status:
                     response.raise_for_status()
 
@@ -47,14 +52,14 @@ async def aiohttp_get(
 
 
 def requests_get(
-    url: str, timeout: int | None = None, proxies: dict | None = None
+    url: str, timeout: int | float | None = None, proxies: dict | None = None
 ) -> tuple[int, str]:
     """
     Perform a synchronous GET request using requests.
 
     Args:
         url (str): The URL to request.
-        timeout (Optional[int]): Timeout in seconds for the request. Defaults to None.
+        timeout (int | float | None): Connect and read inactivity limits in seconds, or None.
         proxies (Optional[dict]): Proxy configuration for the request. Defaults to None.
 
     Returns:
@@ -69,7 +74,10 @@ def requests_get(
         exceptions.BrazilCEPException: Raised for any general exception during the request.
     """
     try:
-        response = requests.get(url, timeout=timeout, proxies=proxies)
+        # Requests may merge environment proxies into the supplied mapping.
+        response = requests.get(
+            url, timeout=timeout, proxies=None if proxies is None else proxies.copy()
+        )
         return response.status_code, response.text
 
     except requests.exceptions.Timeout as exc:

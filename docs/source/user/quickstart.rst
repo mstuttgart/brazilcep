@@ -68,22 +68,32 @@ By leveraging asynchronous requests, you can improve the performance and scalabi
 Timeouts
 --------
 
-You can specify a timeout for BrazilCEP requests using the ``timeout`` parameter. This is highly recommended for production code to prevent your program from hanging indefinitely.
+Both lookup functions default to 5 seconds. Pass a positive finite integer or float
+such as ``timeout=0.5``, or use ``timeout=None`` to disable timeouts. Zero, negative
+values, NaN and infinities raise ``ValueError``. Booleans and unsupported types
+raise ``TypeError`` before any request is sent.
+
+Requests applies the synchronous timeout separately to connecting and waiting
+between reads. A response that keeps sending data can take longer than the
+configured interval. For asynchronous lookups, aiohttp applies a total timeout
+to the entire request.
 
 Proxy
 -----
 
-BrazilCEP supports proxy settings following the *requests* library pattern::
+Synchronous lookups pass the full proxy mapping to Requests. All providers use
+HTTPS, so asynchronous lookups use only the ``https`` entry. If it is absent,
+aiohttp receives no explicit proxy. Neither lookup changes the caller's mapping.
 
-    from brazilcep import get_address_from_cep
+.. code-block:: python
 
-    proxies = {
-        'https': "00.00.000.000",
-        'http': '00.00.000.000',
-    }
+    from brazilcep import async_get_address_from_cep, get_address_from_cep
 
-    # Set proxies
-    get_address_from_cep('37503-130', proxies=proxies)
+    proxies = {"https": "http://proxy.example:8080"}
+    address = get_address_from_cep("37503-130", proxies=proxies)
+
+    async def lookup():
+        return await async_get_address_from_cep("37503-130", proxies=proxies)
 
 For more details, refer to the official `requests documentation <https://requests.readthedocs.io/en/latest/user/advanced/#proxies>`_.
 

@@ -17,6 +17,7 @@ Main Features:
 """
 
 import enum
+import math
 import re
 from collections.abc import Callable
 
@@ -53,10 +54,20 @@ async_services: dict[WebService, Callable] = {
 }
 
 
+def _validate_timeout(timeout: int | float | None) -> None:
+    """Validate the timeout before dispatching a lookup."""
+    if timeout is None:
+        return
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
+        raise TypeError("Timeout must be an integer, a float or None.")
+    if timeout <= 0 or (isinstance(timeout, float) and not math.isfinite(timeout)):
+        raise ValueError("Timeout must be positive and finite.")
+
+
 def get_address_from_cep(
     cep: str,
     webservice: WebService = WebService.OPENCEP,
-    timeout: int | None = DEFAULT_TIMEOUT,
+    timeout: int | float | None = DEFAULT_TIMEOUT,
     proxies: dict | None = None,
 ) -> dict:
     """
@@ -68,12 +79,16 @@ def get_address_from_cep(
         cep (str): The Brazilian postal code (CEP) to query.
         webservice (WebService, optional): The web service to use.
             Defaults to WebService.OPENCEP.
-        timeout (int | None, optional): Request timeout in seconds.
-            Defaults to 5 seconds.
+        timeout (int | float | None, optional): Positive finite seconds, default 5.
+            None disables the timeout. Requests applies the limit separately to connection establishment and
+            inactivity between reads.
         proxies (dict | None, optional): Mapping of protocols to proxy URLs.
+            The full mapping is passed to Requests.
 
     Raises:
-        ValueError: If the CEP is not a non-empty string.
+        TypeError: If timeout is a boolean or an unsupported type.
+        ValueError: If the CEP is not a non-empty string or a numeric timeout
+            is nonpositive or nonfinite.
         KeyError: If the specified web service is not supported.
 
     Returns:
@@ -87,13 +102,14 @@ def get_address_from_cep(
             )
             print(address)
     """
+    _validate_timeout(timeout)
     return services[webservice](_format_cep(cep), timeout=timeout, proxies=proxies)
 
 
 async def async_get_address_from_cep(
     cep: str,
     webservice: WebService = WebService.OPENCEP,
-    timeout: int | None = DEFAULT_TIMEOUT,
+    timeout: int | float | None = DEFAULT_TIMEOUT,
     proxies: dict | None = None,
 ) -> dict:
     """
@@ -107,12 +123,16 @@ async def async_get_address_from_cep(
         cep (str): The Brazilian postal code (CEP) to query.
         webservice (WebService, optional): The web service to use.
             Defaults to WebService.OPENCEP.
-        timeout (int | None, optional): Request timeout in seconds.
-            Defaults to 5 seconds.
+        timeout (int | float | None, optional): Positive finite seconds, default 5.
+            None disables the timeout. aiohttp applies a total limit to the entire request.
         proxies (dict | None, optional): Mapping of protocols to proxy URLs.
+            All providers use HTTPS, so only the ``https`` entry is used.
+            Without it, no explicit proxy is set.
 
     Raises:
-        ValueError: If the CEP is not a non-empty string.
+        TypeError: If timeout is a boolean or an unsupported type.
+        ValueError: If the CEP is not a non-empty string or a numeric timeout
+            is nonpositive or nonfinite.
         KeyError: If the specified web service is not supported.
 
     Returns:
@@ -126,6 +146,7 @@ async def async_get_address_from_cep(
             )
             print(address)
     """
+    _validate_timeout(timeout)
     return await async_services[webservice](_format_cep(cep), timeout=timeout, proxies=proxies)
 
 
