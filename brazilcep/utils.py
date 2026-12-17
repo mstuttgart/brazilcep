@@ -1,3 +1,5 @@
+import asyncio
+
 import aiohttp
 import requests
 
@@ -34,14 +36,14 @@ async def aiohttp_get(
                 response_text = await response.text()
                 return response.status, response_text
 
-    except aiohttp.ConnectionTimeoutError as exc:
-        raise exceptions.Timeout(exc)
+    except asyncio.TimeoutError as exc:
+        raise exceptions.Timeout(exc) from exc
 
     except aiohttp.ClientConnectionError as exc:
-        raise exceptions.ConnectionError(exc)
+        raise exceptions.ConnectionError(exc) from exc
 
     except (aiohttp.ClientError, Exception) as exc:
-        raise exceptions.BrazilCEPException(exc)
+        raise exceptions.BrazilCEPException(exc) from exc
 
 
 def requests_get(
@@ -70,20 +72,20 @@ def requests_get(
         response = requests.get(url, timeout=timeout, proxies=proxies)
         return response.status_code, response.text
 
+    except requests.exceptions.Timeout as exc:
+        raise exceptions.Timeout(exc) from exc
+
     except requests.exceptions.ConnectionError as exc:
-        raise exceptions.ConnectionError(exc)
+        raise exceptions.ConnectionError(exc) from exc
 
     except requests.exceptions.HTTPError as exc:
-        raise exceptions.HTTPError(exc)
+        raise exceptions.HTTPError(exc) from exc
 
     except requests.exceptions.URLRequired as exc:
-        raise exceptions.URLRequired(exc)
+        raise exceptions.URLRequired(exc) from exc
 
     except requests.exceptions.TooManyRedirects as exc:
-        raise exceptions.TooManyRedirects(exc)
-
-    except requests.exceptions.Timeout as exc:
-        raise exceptions.Timeout(exc)
+        raise exceptions.TooManyRedirects(exc) from exc
 
     except Exception as exc:
-        raise exceptions.BrazilCEPException(exc)
+        raise exceptions.BrazilCEPException(exc) from exc

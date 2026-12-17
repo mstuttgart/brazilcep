@@ -20,17 +20,27 @@ URL = "https://api.com/99999999"
 # sync tests
 
 
-@pytest.mark.parametrize("error", [requests.exceptions.Timeout, requests.exceptions.ReadTimeout])
+@pytest.mark.parametrize(
+    "error",
+    [
+        requests.exceptions.Timeout,
+        requests.exceptions.ReadTimeout,
+        requests.exceptions.ConnectTimeout,
+    ],
+)
 def test_requests_get_timeout_error(requests_mock: Mocker, error: type[Exception]) -> None:
     """
     Test requests_get with a timeout error.
     """
 
-    requests_mock.get(URL, exc=error)
+    original = error("timeout")
+    requests_mock.get(URL, exc=original)
 
     with pytest.raises(exceptions.Timeout) as caught:
         utils.requests_get(URL)
     assert caught.type is exceptions.Timeout
+    assert caught.value.args == (original,)
+    assert caught.value.__cause__ is original
 
 
 def test_connection_error(requests_mock: Mocker) -> None:
@@ -119,16 +129,53 @@ async def test_aiohttp_get_connection_error() -> None:
         assert caught.type is exceptions.ConnectionError
 
 
-if hasattr(aiohttp, "ConnectionTimeoutError"):
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "error",
+    [
+        getattr(aiohttp, "ConnectionTimeoutError", aiohttp.ServerTimeoutError)(),
+        aiohttp.ServerTimeoutError(),
+        asyncio.TimeoutError(),
+    ],
+    ids=["connect", "server", "total"],
+)
+async def test_aiohttp_get_timeout(error: Exception) -> None:
+    with patch("brazilcep.utils.aiohttp.ClientSession.get") as get:
+        get.return_value.__aenter__.side_effect = error
+        with pytest.raises(exceptions.Timeout) as caught:
+            await utils.aiohttp_get(URL, timeout=1)
+    assert caught.type is exceptions.Timeout
+    assert caught.value.args == (error,)
+    assert caught.value.__cause__ is error
 
-    @pytest.mark.asyncio
-    async def test_aiohttp_get_timeout() -> None:
-        error = aiohttp.ConnectionTimeoutError()
-        with patch("brazilcep.utils.aiohttp.ClientSession.get", side_effect=error):
-            with pytest.raises(exceptions.Timeout) as caught:
-                await utils.aiohttp_get(URL, timeout=1)
-        assert caught.type is exceptions.Timeout
-        assert caught.value.args == (error,)
+
+@pytest.mark.asyncio
+async def test_socket_read_timeout() -> None:
+    error = getattr(aiohttp, "SocketTimeoutError", aiohttp.ServerTimeoutError)()
+    with patch("brazilcep.utils.aiohttp.ClientSession") as session_cls:
+        session = session_cls.return_value
+        session.__aenter__.return_value = session
+        request = session.get.return_value
+        request.__aenter__.return_value.text = AsyncMock(side_effect=error)
+        with pytest.raises(exceptions.Timeout) as caught:
+            await utils.aiohttp_get(URL)
+        request.__aexit__.assert_awaited_once()
+        session.__aexit__.assert_awaited_once()
+    assert caught.type is exceptions.Timeout
+    assert caught.value.args == (error,)
+    assert caught.value.__cause__ is error
+
+
+@pytest.mark.asyncio
+async def test_missing_connection_timeout_class(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delattr(aiohttp, "ConnectionTimeoutError", raising=False)
+    error = aiohttp.ClientConnectionError()
+    with patch("brazilcep.utils.aiohttp.ClientSession.get", side_effect=error):
+        with pytest.raises(exceptions.ConnectionError) as caught:
+            await utils.aiohttp_get(URL)
+    assert caught.type is exceptions.ConnectionError
+    assert caught.value.args == (error,)
+    assert caught.value.__cause__ is error
 
 
 @pytest.mark.asyncio
