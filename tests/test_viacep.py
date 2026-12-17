@@ -1,8 +1,6 @@
 import json
-import os
 from unittest.mock import patch
 
-import dotenv
 import pytest
 
 from brazilcep import (
@@ -11,11 +9,6 @@ from brazilcep import (
     exceptions,
     get_address_from_cep,
 )
-
-dotenv.load_dotenv()
-
-IN_GITHUB_ACTIONS = os.getenv("GITHUB_ACTIONS") == "true"
-SKIP_REAL_TEST = os.getenv("SKIP_REAL_TEST", False)
 
 BASE_URL = "https://viacep.com.br/ws"
 
@@ -33,10 +26,7 @@ RESPONSE_MOCK_TEXT_SUCCESS = """{
 }"""
 
 
-@pytest.mark.skipif(
-    SKIP_REAL_TEST or IN_GITHUB_ACTIONS,
-    reason="Skip real API tests in certain environments.",
-)
+@pytest.mark.integration
 def test_get_address_from_cep_success_real():
     """
     Test successful address retrieval from real API.
@@ -51,10 +41,7 @@ def test_get_address_from_cep_success_real():
     assert address["uf"] == "MG"
 
 
-@pytest.mark.skipif(
-    SKIP_REAL_TEST or IN_GITHUB_ACTIONS,
-    reason="Skip real API tests in certain environments.",
-)
+@pytest.mark.integration
 def test_get_address_from_cep_not_found_real():
     """
     Test address not found scenario with real API.
@@ -130,9 +117,7 @@ def test_json_decode_error(requests_mock):
             get_address_from_cep("37503-130", webservice=WebService.VIACEP)
 
 
-@pytest.mark.skipif(
-    SKIP_REAL_TEST or IN_GITHUB_ACTIONS, reason="Skip real API tests in certain environments."
-)
+@pytest.mark.integration
 @pytest.mark.asyncio
 async def test_async_fetch_address_success_real():
     """

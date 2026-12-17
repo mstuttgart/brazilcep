@@ -18,7 +18,6 @@ Features:
 """
 
 import json
-from typing import Union
 
 from brazilcep import exceptions, utils
 
@@ -94,9 +93,7 @@ def __handle_response(status_code: int, text: str):
         )
 
 
-def fetch_address(
-    cep: str, timeout: Union[None, int] = None, proxies: Union[None, dict] = None
-) -> dict:
+def fetch_address(cep: str, timeout: None | int = None, proxies: None | dict = None) -> dict:
     """
     Fetch address data from the ApiCEP web service using a given CEP.
 
@@ -129,7 +126,7 @@ def fetch_address(
 
 
 async def async_fetch_address(
-    cep: str, timeout: Union[None, int] = None, proxies: Union[None, dict] = None
+    cep: str, timeout: None | int = None, proxies: None | dict = None
 ) -> dict:
     """
     Fetch address data asynchronously from the ApiCEP web service using a given CEP.

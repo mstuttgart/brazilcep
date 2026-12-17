@@ -1,8 +1,7 @@
 """Sphinx configuration file for BrazilCEP documentation."""
 
 import logging
-import os
-import sys
+
 from datetime import datetime
 
 # -- Path setup --------------------------------------------------------------
@@ -11,8 +10,6 @@ from datetime import datetime
 # add these directories to sys.path here. If the directory is relative to the
 # documentation root, use os.path.abspath to make it absolute, like shown here.
 #
-
-sys.path.insert(0, os.path.abspath("../.."))
 
 import brazilcep
 
@@ -56,13 +53,7 @@ exclude_patterns = ["_build"]
 
 source_suffix = [".rst", ".md"]
 
-intersphinx_mapping = {
-    "python": ("https://docs.python.org/3", None),
-    # Uncomment these if you use them in your codebase:
-    #  "torch": ("https://pytorch.org/docs/stable", None),
-    #  "datasets": ("https://huggingface.co/docs/datasets/master/en", None),
-    #  "transformers": ("https://huggingface.co/docs/transformers/master/en", None),
-}
+
 
 # By default, sort documented members by type within classes and modules.
 autodoc_member_order = "groupwise"
@@ -89,18 +80,6 @@ html_static_path = ["_static"]
 
 html_favicon = "_static/favicon.ico"
 
-html_theme_options = {
-    "logo_only": False,
-    "display_version": True,
-    "prev_next_buttons_location": "bottom",
-    "style_external_links": True,
-    "collapse_navigation": False,
-    "sticky_navigation": True,
-    "navigation_depth": 4,
-    "includehidden": True,
-    "titles_only": False,
-}
-
 # Custom sidebar templates, maps document names to template names.
 html_sidebars = {
     # "index": ["sidebar-intro.html"],
@@ -115,8 +94,8 @@ html_sidebars = {
 # -- Extension configuration -------------------------------------------------
 
 # Napoleon settings
-napoleon_google_docstring = False
-napoleon_numpy_docstring = True
+napoleon_google_docstring = True
+napoleon_numpy_docstring = False
 napoleon_include_init_with_doc = True
 napoleon_include_private_with_doc = False
 napoleon_include_special_with_doc = True

@@ -1,5 +1,3 @@
-from typing import Optional
-
 import aiohttp
 import requests
 
@@ -7,7 +5,7 @@ from . import exceptions
 
 
 async def aiohttp_get(
-    url: str, timeout: Optional[int] = None, raise_for_status: bool = False
+    url: str, timeout: int | None = None, raise_for_status: bool = False
 ) -> tuple[int, str]:
     """
     Perform an asynchronous GET request using aiohttp.
@@ -47,7 +45,7 @@ async def aiohttp_get(
 
 
 def requests_get(
-    url: str, timeout: Optional[int] = None, proxies: Optional[dict] = None
+    url: str, timeout: int | None = None, proxies: dict | None = None
 ) -> tuple[int, str]:
     """
     Perform a synchronous GET request using requests.

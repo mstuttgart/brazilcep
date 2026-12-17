@@ -87,7 +87,7 @@ pip install brazilcep
 import brazilcep
 
 # Query a CEP
-address = brazilcep.get_address_from_cep('37503-130')
+address = brazilcep.get_address_from_cep("37503-130")
 
 print(address)
 # Output:
@@ -107,9 +107,11 @@ print(address)
 import asyncio
 import brazilcep
 
+
 async def main():
-    address = await brazilcep.async_get_address_from_cep('37503-130')
+    address = await brazilcep.async_get_address_from_cep("37503-130")
     print(address)
+
 
 asyncio.run(main())
 ```
@@ -123,14 +125,14 @@ BrazilCEP supports multiple CEP lookup services. You can specify which one to us
 ```python
 from brazilcep import get_address_from_cep, WebService
 
-# Using ViaCEP (default for backwards compatibility, but OpenCEP is now default)
-address = get_address_from_cep('37503-130', webservice=WebService.VIACEP)
+# Using OpenCEP (default)
+address = get_address_from_cep("37503-130", webservice=WebService.OPENCEP)
+
+# Using ViaCEP
+address = get_address_from_cep("37503-130", webservice=WebService.VIACEP)
 
 # Using ApiCEP
-address = get_address_from_cep('37503-130', webservice=WebService.APICEP)
-
-# Using OpenCEP (default)
-address = get_address_from_cep('37503-130', webservice=WebService.OPENCEP)
+address = get_address_from_cep("37503-130", webservice=WebService.APICEP)
 ```
 
 ## Response Format
@@ -139,14 +141,13 @@ All queries return a dictionary with the following structure:
 
 ```python
 {
-    'cep': str,        # Postal code (e.g., '37503-130')
-    'street': str,     # Street name (e.g., 'Rua Geraldino Campista')
-    'district': str,   # Neighborhood/district (e.g., 'Santo Antônio')
-    'city': str,       # City name (e.g., 'Itajubá')
-    'uf': str,         # State abbreviation (e.g., 'MG')
-    'complement': str  # Additional information (may be empty)
+    "cep": str,  # Postal code (e.g., '37503-130')
+    "street": str,  # Street name (e.g., 'Rua Geraldino Campista')
+    "district": str,  # Neighborhood/district (e.g., 'Santo Antônio')
+    "city": str,  # City name (e.g., 'Itajubá')
+    "uf": str,  # State abbreviation (e.g., 'MG')
+    "complement": str,  # Additional information (may be empty)
 }
-
 ```
 ## Supported Web Services
 

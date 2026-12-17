@@ -18,7 +18,6 @@ Features:
 """
 
 import json
-from typing import Union
 
 from . import exceptions, utils
 
@@ -87,9 +86,7 @@ def __handle_response(status_code: int, text: str) -> dict:
         raise exceptions.BrazilCEPException(f"Failed to parse JSON response: {e}")
 
 
-def fetch_address(
-    cep: str, timeout: Union[None, int] = None, proxies: Union[None, dict] = None
-) -> dict:
+def fetch_address(cep: str, timeout: None | int = None, proxies: None | dict = None) -> dict:
     """
     Fetch address data from the OpenCEP API using a given CEP.
 
@@ -120,7 +117,7 @@ def fetch_address(
 
 
 async def async_fetch_address(
-    cep: str, timeout: Union[None, int] = None, proxies: Union[None, dict] = None
+    cep: str, timeout: None | int = None, proxies: None | dict = None
 ) -> dict:
     """
     Fetch address data asynchronously from the OpenCEP API using a given CEP.

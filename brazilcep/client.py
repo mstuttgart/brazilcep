@@ -18,7 +18,7 @@ Main Features:
 
 import enum
 import re
-from typing import Callable, Optional
+from collections.abc import Callable
 
 from . import apicep, opencep, viacep
 
@@ -56,8 +56,8 @@ async_services: dict[WebService, Callable] = {
 def get_address_from_cep(
     cep: str,
     webservice: WebService = WebService.OPENCEP,
-    timeout: Optional[int] = DEFAULT_TIMEOUT,
-    proxies: Optional[dict] = None,
+    timeout: int | None = DEFAULT_TIMEOUT,
+    proxies: dict | None = None,
 ) -> dict:
     """
     This function queries a specified web service to retrieve address information
@@ -65,33 +65,27 @@ def get_address_from_cep(
     of request parameters such as timeout and proxy settings.
 
     Args:
-        cep (str): The CEP (Brazilian postal code) to query. Must be a valid 8-digit string.
-        webservice (WebService, optional): The web service to use for the query. Defaults to WebService.OPENCEP.
-            Supported values are:
-            - WebService.OPENCEP
-            - WebService.VIACEP
-            - WebService.APICEP        timeout (Optional[int]): Timeout in seconds for the request. Defaults to 5 seconds.
-        timeout (Optional[int], optional): The maximum time, in seconds, to wait for a response. Defaults to 5 seconds.
-        proxies (Optional[dict], optional): A dictionary mapping protocols (e.g., "http", "https") to proxy URLs.
+        cep (str): The Brazilian postal code (CEP) to query.
+        webservice (WebService, optional): The web service to use.
+            Defaults to WebService.OPENCEP.
+        timeout (int | None, optional): Request timeout in seconds.
+            Defaults to 5 seconds.
+        proxies (dict | None, optional): Mapping of protocols to proxy URLs.
 
     Raises:
-        ValueError: If the provided CEP is invalid (e.g., not properly formatted or not 8 digits).
-        KeyError: If the specified webservice is not a valid WebService enum value.
+        ValueError: If the CEP is not a non-empty string.
+        KeyError: If the specified web service is not supported.
 
     Returns:
         dict: A dictionary containing the address data corresponding to the queried CEP.
 
     Examples:
-        >>> address = get_address_from_cep("01001000", webservice=WebService.VIACEP)
-        >>> print(address)
-        {
-            "cep": "01001000",
-            "street": "Praça da Sé",
-            "complement": "lado ímpar",
-            "disctric": "Sé",
-            "city": "São Paulo",
-            "uf": "SP",
-        }
+        .. code-block:: python
+
+            address = get_address_from_cep(
+                "01001000", webservice=WebService.VIACEP
+            )
+            print(address)
     """
     return services[webservice](_format_cep(cep), timeout=timeout, proxies=proxies)
 
@@ -99,8 +93,8 @@ def get_address_from_cep(
 async def async_get_address_from_cep(
     cep: str,
     webservice: WebService = WebService.OPENCEP,
-    timeout: Optional[int] = DEFAULT_TIMEOUT,
-    proxies: Optional[dict] = None,
+    timeout: int | None = DEFAULT_TIMEOUT,
+    proxies: dict | None = None,
 ) -> dict:
     """
     Asynchronously fetch the address associated with a given CEP (Brazilian postal code).
@@ -110,33 +104,27 @@ async def async_get_address_from_cep(
     of request parameters such as timeout and proxy settings.
 
     Args:
-        cep (str): The CEP (Brazilian postal code) to query. Must be a valid 8-digit string.
-        webservice (WebService, optional): The web service to use for the query. Defaults to WebService.OPENCEP.
-            Supported values are:
-            - WebService.OPENCEP
-            - WebService.VIACEP
-            - WebService.APICEP
-        timeout (Optional[int], optional): The maximum time, in seconds, to wait for a response. Defaults to 5 seconds.
-        proxies (Optional[dict], optional): A dictionary mapping protocols (e.g., "http", "https") to proxy URLs.
+        cep (str): The Brazilian postal code (CEP) to query.
+        webservice (WebService, optional): The web service to use.
+            Defaults to WebService.OPENCEP.
+        timeout (int | None, optional): Request timeout in seconds.
+            Defaults to 5 seconds.
+        proxies (dict | None, optional): Mapping of protocols to proxy URLs.
 
     Raises:
-        ValueError: If the provided CEP is invalid (e.g., not properly formatted or not 8 digits).
-        KeyError: If the specified webservice is not a valid WebService enum value.
+        ValueError: If the CEP is not a non-empty string.
+        KeyError: If the specified web service is not supported.
 
     Returns:
         dict: A dictionary containing the address data corresponding to the queried CEP.
 
     Examples:
-        >>> address = await async_get_address_from_cep("01001000", webservice=WebService.VIACEP)
-        >>> print(address)
-        {
-            "cep": "01001000",
-            "street": "Praça da Sé",
-            "complement": "lado ímpar",
-            "disctric": "Sé",
-            "city": "São Paulo",
-            "uf": "SP",
-        }
+        .. code-block:: python
+
+            address = await async_get_address_from_cep(
+                "01001000", webservice=WebService.VIACEP
+            )
+            print(address)
     """
     return await async_services[webservice](_format_cep(cep), timeout=timeout, proxies=proxies)
 
