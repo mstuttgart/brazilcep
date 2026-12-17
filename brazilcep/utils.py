@@ -1,16 +1,19 @@
 import asyncio
 import json
 import re
+from collections.abc import Mapping
+from typing import cast
 
 import aiohttp
 import requests
 
 from . import exceptions
+from .types import Address
 
 NUMBERS = re.compile(r"[^0-9]")
 
 
-def _validate_address(address: dict, requested_cep: str) -> dict[str, str]:
+def _validate_address(address: dict[str, object], requested_cep: str) -> Address:
     """Validate a newly mapped address and normalize null optional fields in place.
 
     Args:
@@ -35,14 +38,16 @@ def _validate_address(address: dict, requested_cep: str) -> dict[str, str]:
         elif not isinstance(value, str):
             raise exceptions.BrazilCEPException(f"Expected a string or null for {field}.")
 
-    digits = NUMBERS.sub("", address["cep"])
+    # All six keys now contain strings. The loops cannot narrow a dict to a TypedDict.
+    validated = cast(Address, address)
+    digits = NUMBERS.sub("", validated["cep"])
     if len(digits) != 8 or digits != NUMBERS.sub("", requested_cep):
         raise exceptions.BrazilCEPException("Returned cep must match the eight requested digits.")
 
-    return address
+    return validated
 
 
-def _decode_json_object(text: str) -> dict:
+def _decode_json_object(text: str) -> dict[str, object]:
     """Decode a provider response without validating address fields.
 
     Args:
@@ -56,7 +61,7 @@ def _decode_json_object(text: str) -> dict:
         exceptions.BrazilCEPException: If the top-level value is not an object.
     """
     try:
-        payload = json.loads(text)
+        payload: object = json.loads(text)
     except json.JSONDecodeError as exc:
         raise exceptions.JSONLoadError("Provider returned invalid JSON.") from exc
 
@@ -70,7 +75,7 @@ async def aiohttp_get(
     url: str,
     timeout: int | float | None = None,
     raise_for_status: bool = False,
-    proxies: dict | None = None,
+    proxies: Mapping[str, str | None] | None = None,
 ) -> tuple[int, str]:
     """
     Perform an asynchronous GET request using aiohttp.
@@ -79,7 +84,7 @@ async def aiohttp_get(
         url (str): The URL to request.
         timeout (int | float | None): Total seconds for the request, or None for no limit.
         raise_for_status (bool): Whether to raise an exception for HTTP errors. Defaults to False.
-        proxies (dict | None): Only the ``https`` proxy is used.
+        proxies (Mapping[str, str | None] | None): Only the ``https`` proxy is used.
 
     Returns:
         tuple[int, str]: The HTTP status code and response text.
@@ -112,7 +117,7 @@ async def aiohttp_get(
 
 
 def requests_get(
-    url: str, timeout: int | float | None = None, proxies: dict | None = None
+    url: str, timeout: int | float | None = None, proxies: Mapping[str, str | None] | None = None
 ) -> tuple[int, str]:
     """
     Perform a synchronous GET request using requests.
@@ -120,7 +125,7 @@ def requests_get(
     Args:
         url (str): The URL to request.
         timeout (int | float | None): Connect and read inactivity limits in seconds, or None.
-        proxies (Optional[dict]): Proxy configuration for the request. Defaults to None.
+        proxies (Mapping[str, str | None] | None): Proxy configuration for the request. Defaults to None.
 
     Returns:
         tuple[int, str]: The HTTP status code and response text.
@@ -134,10 +139,10 @@ def requests_get(
         exceptions.BrazilCEPException: Raised for any general exception during the request.
     """
     try:
-        # Requests may merge environment proxies into the supplied mapping.
-        response = requests.get(
-            url, timeout=timeout, proxies=None if proxies is None else proxies.copy()
-        )
+        # Requests mutates the copy during merging and uses None to remove proxy
+        # entries, although types-requests only accepts string values.
+        request_proxies = None if proxies is None else cast(dict[str, str], dict(proxies))
+        response = requests.get(url, timeout=timeout, proxies=request_proxies)
         return response.status_code, response.text
 
     except requests.exceptions.Timeout as exc:

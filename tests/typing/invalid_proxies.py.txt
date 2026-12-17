@@ -1,0 +1,10 @@
+from brazilcep import async_get_address_from_cep, get_address_from_cep
+
+
+async def invalid_proxies() -> None:
+    wrong_key: dict[int, str] = {1: "http://proxy.invalid"}
+    wrong_value: dict[str, int] = {"https": 1}
+    get_address_from_cep("37503130", proxies=wrong_key)
+    get_address_from_cep("37503130", proxies=wrong_value)
+    await async_get_address_from_cep("37503130", proxies=wrong_key)
+    await async_get_address_from_cep("37503130", proxies=wrong_value)

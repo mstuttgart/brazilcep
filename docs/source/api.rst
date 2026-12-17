@@ -16,6 +16,24 @@ The primary functionality of BrazilCEP can be accessed through the following fun
 .. autofunction:: get_address_from_cep
 .. autofunction:: async_get_address_from_cep
 
+Address
+-------
+
+Both lookup functions return ordinary dictionaries. The asynchronous function
+provides the same result when awaited.
+
+.. code-block:: python
+
+    from brazilcep import Address, get_address_from_cep
+
+    address: Address = get_address_from_cep("37503130")
+
+The public ``Address`` TypedDict requires six string keys with string values:
+``cep``, ``city``, ``uf``, ``street``, ``district`` and ``complement``. Optional provider
+values still have required output keys. Type checkers can detect missing keys
+and incompatible values in consumer code. BrazilCEP validates provider data
+separately at runtime. The annotation does not enforce later dictionary edits.
+
 Exceptions
 ----------
 

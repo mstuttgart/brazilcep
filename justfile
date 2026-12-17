@@ -19,7 +19,7 @@ update-deps:
 lint:
     uv run ruff check .
     uv run ruff format --check .
-    uv run mypy brazilcep
+    uv run mypy --strict brazilcep
 
 # Format source code
 format:

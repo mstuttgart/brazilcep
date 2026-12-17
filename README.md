@@ -137,7 +137,18 @@ address = get_address_from_cep("37503-130", webservice=WebService.APICEP)
 
 ## Response Format
 
-All queries return a dictionary with the following structure:
+Both lookup functions return ordinary Python dictionaries. You can import the
+public `Address` TypedDict to annotate a result:
+
+```python
+from brazilcep import Address, get_address_from_cep
+
+address: Address = get_address_from_cep("37503130")
+```
+
+All six keys are required and their values are strings. Type checkers use
+`Address` to check your code. BrazilCEP validates provider data at runtime
+before returning the dictionary. The result has the following structure:
 
 ```python
 {

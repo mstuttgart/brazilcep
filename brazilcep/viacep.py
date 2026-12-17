@@ -17,12 +17,15 @@ Features:
 :license: MIT, see LICENSE for more details.
 """
 
+from collections.abc import Mapping
+
 from . import exceptions, utils
+from .types import Address
 
 URL = "https://viacep.com.br/ws/{}/json"
 
 
-def __format_response(response: dict, requested_cep: str) -> dict:
+def __format_response(response: dict[str, object], requested_cep: str) -> Address:
     """Map and validate the six address fields.
 
     The complemento field supplies the optional complement.
@@ -48,7 +51,7 @@ def __format_response(response: dict, requested_cep: str) -> dict:
     return utils._validate_address(fields, requested_cep)
 
 
-def __handle_response(status_code: int, text: str, requested_cep: str) -> dict:
+def __handle_response(status_code: int, text: str, requested_cep: str) -> Address:
     """
     Handles the API response based on the status code and response content.
 
@@ -66,7 +69,7 @@ def __handle_response(status_code: int, text: str, requested_cep: str) -> dict:
             a non-object JSON root, invalid address fields or a mismatched CEP.
 
     Returns:
-        dict: A formatted dictionary containing address information.
+        Address: A formatted dictionary containing address information.
     """
     if status_code == 200:
         response_json = utils._decode_json_object(text)
@@ -86,8 +89,8 @@ def __handle_response(status_code: int, text: str, requested_cep: str) -> dict:
 
 
 def fetch_address(
-    cep: str, timeout: int | float | None = None, proxies: None | dict = None
-) -> dict:
+    cep: str, timeout: int | float | None = None, proxies: Mapping[str, str | None] | None = None
+) -> Address:
     """
     Fetch address information for a given CEP using the ViaCEP API.
 
@@ -98,7 +101,7 @@ def fetch_address(
         cep (str): The CEP to be searched.
         timeout (int | float | None, optional): Requests connection and read inactivity limits
             in seconds. None disables the timeout.
-        proxies (dict | None, optional): Full proxy mapping for Requests.
+        proxies (Mapping[str, str | None] | None, optional): Full proxy mapping for Requests.
 
     Raises:
         exceptions.ConnectionError: Raised for connection errors.
@@ -114,15 +117,15 @@ def fetch_address(
             a non-object JSON root, invalid address fields or a mismatched CEP.
 
     Returns:
-        dict: A dictionary containing standardized address information.
+        Address: A dictionary containing standardized address information.
     """
     status_code, text = utils.requests_get(url=URL.format(cep), timeout=timeout, proxies=proxies)
     return __handle_response(status_code=status_code, text=text, requested_cep=cep)
 
 
 async def async_fetch_address(
-    cep: str, timeout: int | float | None = None, proxies: None | dict = None
-) -> dict:
+    cep: str, timeout: int | float | None = None, proxies: Mapping[str, str | None] | None = None
+) -> Address:
     """
     Fetch address information for a given CEP asynchronously using the ViaCEP API.
 
@@ -133,7 +136,7 @@ async def async_fetch_address(
         cep (str): The CEP to be searched.
         timeout (int | float | None, optional): aiohttp total request limit
             in seconds. None disables the timeout.
-        proxies (dict | None, optional): Only the ``https`` proxy is used.
+        proxies (Mapping[str, str | None] | None, optional): Only the ``https`` proxy is used.
 
     Raises:
         exceptions.ConnectionError: Raised for connection errors.
@@ -149,7 +152,7 @@ async def async_fetch_address(
             a non-object JSON root, invalid address fields or a mismatched CEP.
 
     Returns:
-        dict: A dictionary containing standardized address information.
+        Address: A dictionary containing standardized address information.
     """
     status_code, text = await utils.aiohttp_get(
         url=URL.format(cep), timeout=timeout, proxies=proxies

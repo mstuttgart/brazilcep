@@ -20,8 +20,10 @@ Features:
 
 from .__version__ import __version__
 from .client import WebService, async_get_address_from_cep, get_address_from_cep
+from .types import Address
 
 __all__ = [
+    "Address",
     "get_address_from_cep",
     "async_get_address_from_cep",
     "WebService",

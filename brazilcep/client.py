@@ -18,9 +18,11 @@ Main Features:
 
 import enum
 import math
-from collections.abc import Callable
+from collections.abc import Awaitable, Mapping
+from typing import Protocol, TypeVar
 
 from . import apicep, exceptions, opencep, viacep
+from .types import Address
 from .utils import NUMBERS
 
 DEFAULT_TIMEOUT: int = 5  # in seconds
@@ -40,13 +42,27 @@ class WebService(enum.Enum):
     OPENCEP = 3
 
 
-services: dict[WebService, Callable] = {
+_Result = TypeVar("_Result", covariant=True)
+
+
+class _Provider(Protocol[_Result]):
+    """Provider lookup accepting the client's named request options."""
+
+    def __call__(
+        self,
+        cep: str,
+        timeout: int | float | None = None,
+        proxies: Mapping[str, str | None] | None = None,
+    ) -> _Result: ...
+
+
+services: dict[WebService, _Provider[Address]] = {
     WebService.VIACEP: viacep.fetch_address,
     WebService.APICEP: apicep.fetch_address,
     WebService.OPENCEP: opencep.fetch_address,
 }
 
-async_services: dict[WebService, Callable] = {
+async_services: dict[WebService, _Provider[Awaitable[Address]]] = {
     WebService.VIACEP: viacep.async_fetch_address,
     WebService.APICEP: apicep.async_fetch_address,
     WebService.OPENCEP: opencep.async_fetch_address,
@@ -67,8 +83,8 @@ def get_address_from_cep(
     cep: str,
     webservice: WebService = WebService.OPENCEP,
     timeout: int | float | None = DEFAULT_TIMEOUT,
-    proxies: dict | None = None,
-) -> dict:
+    proxies: Mapping[str, str | None] | None = None,
+) -> Address:
     """
     This function queries a specified web service to retrieve address information
     based on the provided CEP. It supports multiple web services and allows customization
@@ -84,8 +100,8 @@ def get_address_from_cep(
         timeout (int | float | None, optional): Positive finite seconds, default 5.
             None disables the timeout. Requests applies the limit separately to connection establishment and
             inactivity between reads.
-        proxies (dict | None, optional): Mapping of protocols to proxy URLs.
-            The full mapping is passed to Requests.
+        proxies (Mapping[str, str | None] | None, optional): Mapping of protocols to proxy URLs.
+            Requests merges a copy, preserving None to remove matching proxy entries.
 
     Raises:
         TypeError: If timeout is a boolean or an unsupported type.
@@ -102,7 +118,7 @@ def get_address_from_cep(
             (Too Many Requests).
 
     Returns:
-        dict: Six strings. The provider's cep must match the requested digits.
+        Address: Six strings. The provider's cep must match the requested digits.
             The cep, city and uf must be nonblank. Missing or null street,
             district and complement values become empty strings.
 
@@ -122,8 +138,8 @@ async def async_get_address_from_cep(
     cep: str,
     webservice: WebService = WebService.OPENCEP,
     timeout: int | float | None = DEFAULT_TIMEOUT,
-    proxies: dict | None = None,
-) -> dict:
+    proxies: Mapping[str, str | None] | None = None,
+) -> Address:
     """
     Asynchronously fetch the address associated with a given CEP (Brazilian postal code).
 
@@ -140,9 +156,9 @@ async def async_get_address_from_cep(
             Defaults to WebService.OPENCEP.
         timeout (int | float | None, optional): Positive finite seconds, default 5.
             None disables the timeout. aiohttp applies a total limit to the entire request.
-        proxies (dict | None, optional): Mapping of protocols to proxy URLs.
+        proxies (Mapping[str, str | None] | None, optional): Mapping of protocols to proxy URLs.
             All providers use HTTPS, so only the ``https`` entry is used.
-            Without it, no explicit proxy is set.
+            If it is missing or None, no explicit proxy is set.
 
     Raises:
         TypeError: If timeout is a boolean or an unsupported type.
@@ -159,7 +175,7 @@ async def async_get_address_from_cep(
             (Too Many Requests).
 
     Returns:
-        dict: Six strings. The provider's cep must match the requested digits.
+        Address: Six strings. The provider's cep must match the requested digits.
             The cep, city and uf must be nonblank. Missing or null street,
             district and complement values become empty strings.
 

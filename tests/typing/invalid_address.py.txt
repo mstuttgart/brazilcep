@@ -1,0 +1,6 @@
+from brazilcep import Address
+
+wrong: Address = {
+    "cep": 37503130, "city": "Itajubá", "uf": "MG", "street": "", "district": "", "complement": ""
+}
+missing: Address = {"cep": "37503130", "city": "Itajubá", "uf": "MG", "street": "", "district": ""}

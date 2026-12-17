@@ -1,4 +1,6 @@
 import asyncio
+from collections.abc import Mapping
+from types import MappingProxyType
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import aiohttp
@@ -364,6 +366,11 @@ async def test_invalid_timeout(asynchronous: bool, timeout: object, error: type[
         ({}, None),
         ({"http": "http://plain.invalid"}, None),
         ({"https": "http://secure.invalid"}, "http://secure.invalid"),
+        ({"http": "http://plain.invalid", "https": None}, None),
+        (
+            MappingProxyType({"http": None, "https": "http://secure.invalid"}),
+            "http://secure.invalid",
+        ),
         (
             {"http": "http://plain.invalid", "https": "http://secure.invalid"},
             "http://secure.invalid",
@@ -371,9 +378,9 @@ async def test_invalid_timeout(asynchronous: bool, timeout: object, error: type[
     ],
 )
 async def test_proxy_settings(
-    service: WebService, proxies: dict | None, expected: str | None
+    service: WebService, proxies: Mapping[str, str | None] | None, expected: str | None
 ) -> None:
-    original = None if proxies is None else proxies.copy()
+    original = None if proxies is None else dict(proxies)
     with patch("brazilcep.utils.requests.get", side_effect=requests.ConnectionError) as get:
         with pytest.raises(exceptions.ConnectionError):
             get_address_from_cep("01001000", service, proxies=proxies)
@@ -414,3 +421,13 @@ async def test_transports_return_rate_limit_response(requests_mock: Mocker) -> N
         response.text = AsyncMock(return_value=body)
         assert await utils.aiohttp_get(URL) == (429, body)
         response.raise_for_status.assert_not_called()
+
+
+def test_none_proxy_excludes_matching_environment_entry(requests_mock: Mocker) -> None:
+    proxies = {"https": None}
+    environment = {"https": "http://secure.invalid", "http": "http://plain.invalid"}
+    requests_mock.get(URL, text="ok")
+    with patch("requests.sessions.get_environ_proxies", return_value=environment):
+        assert utils.requests_get(URL, proxies=proxies) == (200, "ok")
+    assert requests_mock.last_request.proxies == {"http": "http://plain.invalid"}
+    assert proxies == {"https": None}

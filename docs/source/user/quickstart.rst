@@ -114,9 +114,13 @@ to the entire request.
 Proxy
 -----
 
-Synchronous lookups pass the full proxy mapping to Requests. All providers use
-HTTPS, so asynchronous lookups use only the ``https`` entry. If it is absent,
-aiohttp receives no explicit proxy. Neither lookup changes the caller's mapping.
+Both lookup functions accept mappings of protocol names to proxy URLs or
+``None``. The caller's mapping stays unchanged. Synchronous lookups pass a
+copy to Requests. An entry such as ``{"https": None}`` removes the matching key
+when Requests merges proxy settings. Other keys can still apply.
+
+All providers use HTTPS, so asynchronous lookups use only the ``https`` entry.
+If it is missing or ``None``, aiohttp receives no explicit proxy.
 
 .. code-block:: python
 

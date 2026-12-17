@@ -17,12 +17,15 @@ Features:
 :license: MIT, see LICENSE for more details.
 """
 
-from brazilcep import exceptions, utils
+from collections.abc import Mapping
+
+from . import exceptions, utils
+from .types import Address
 
 URL = "https://cdn.apicep.com/file/apicep/{}.json"
 
 
-def __format_response(response: dict, requested_cep: str) -> dict:
+def __format_response(response: dict[str, object], requested_cep: str) -> Address:
     """Map and validate the six address fields.
 
     The street is split at the first " - até" after validation.
@@ -50,7 +53,7 @@ def __format_response(response: dict, requested_cep: str) -> dict:
     return address
 
 
-def __handle_response(status_code: int, text: str, requested_cep: str) -> dict:
+def __handle_response(status_code: int, text: str, requested_cep: str) -> Address:
     """
     Handles the API response based on the HTTP status code and response content.
 
@@ -68,7 +71,7 @@ def __handle_response(status_code: int, text: str, requested_cep: str) -> dict:
         exceptions.CEPNotFound: If the API indicates the requested CEP (postal code) was not found.
 
     Returns:
-        dict: A formatted dictionary containing the parsed and processed response data if the request is successful.
+        Address: A formatted dictionary containing the parsed and processed response data if the request is successful.
     """
 
     if status_code == 200:
@@ -85,8 +88,8 @@ def __handle_response(status_code: int, text: str, requested_cep: str) -> dict:
 
 
 def fetch_address(
-    cep: str, timeout: int | float | None = None, proxies: None | dict = None
-) -> dict:
+    cep: str, timeout: int | float | None = None, proxies: Mapping[str, str | None] | None = None
+) -> Address:
     """
     Fetch address data from the ApiCEP web service using a given CEP.
 
@@ -97,7 +100,7 @@ def fetch_address(
         cep (str): The CEP to be searched.
         timeout (int | float | None, optional): Requests connection and read inactivity limits
             in seconds. None disables the timeout.
-        proxies (dict | None, optional): Full proxy mapping for Requests.
+        proxies (Mapping[str, str | None] | None, optional): Full proxy mapping for Requests.
 
     Raises:
         exceptions.ConnectionError: Raised when a connection error occurs.
@@ -113,7 +116,7 @@ def fetch_address(
             a non-object JSON root, invalid address fields or a mismatched CEP.
 
     Returns:
-        dict: A dictionary containing the formatted address data.
+        Address: A dictionary containing the formatted address data.
     """
     # apicep exige que o CEP esteja no formato XXXXX-XXX
     cep = f"{cep[:5]}-{cep[5:]}"
@@ -122,8 +125,8 @@ def fetch_address(
 
 
 async def async_fetch_address(
-    cep: str, timeout: int | float | None = None, proxies: None | dict = None
-) -> dict:
+    cep: str, timeout: int | float | None = None, proxies: Mapping[str, str | None] | None = None
+) -> Address:
     """
     Fetch address data asynchronously from the ApiCEP web service using a given CEP.
 
@@ -134,7 +137,7 @@ async def async_fetch_address(
         cep (str): The CEP to be searched.
         timeout (int | float | None, optional): aiohttp total request limit
             in seconds. None disables the timeout.
-        proxies (dict | None, optional): Only the ``https`` proxy is used.
+        proxies (Mapping[str, str | None] | None, optional): Only the ``https`` proxy is used.
 
     Raises:
         exceptions.ConnectionError: Raised when a connection error occurs.
@@ -150,7 +153,7 @@ async def async_fetch_address(
             a non-object JSON root, invalid address fields or a mismatched CEP.
 
     Returns:
-        dict: A dictionary containing the formatted address data.
+        Address: A dictionary containing the formatted address data.
     """
     # apicep exige que o CEP esteja no formato XXXXX-XXX
     cep = f"{cep[:5]}-{cep[5:]}"
