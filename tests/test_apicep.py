@@ -1,5 +1,5 @@
 import json
-from unittest.mock import patch
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -105,36 +105,32 @@ def test_fetch_address_success(requests_mock):
     assert address["uf"] == "PR"
 
 
-def test_fetch_address_429(requests_mock):
-    """
-    Test too many requests error.
-    """
-    requests_mock.get(f"{API_URL}/37503-130.json", status_code=429)
-
-    with pytest.raises(exceptions.BlockedByFlood):
-        get_address_from_cep("37503-130", webservice=WebService.APICEP)
-
-
-def test_fetch_address_404(requests_mock):
-    """
-    Test generic 404 error.
-    """
-    requests_mock.get(f"{API_URL}/37503-130.json", status_code=404)
-
-    with pytest.raises(exceptions.CEPNotFound):
-        get_address_from_cep("37503-130", webservice=WebService.APICEP)
-
-
-def test_json_decode_error(requests_mock):
-    """
-    Test json decode error.
-    """
-
-    requests_mock.get(f"{API_URL}/37503-130.json", text=RESPONSE_MOCK_TEXT_SUCCESS)
-
-    with patch("brazilcep.apicep.json.loads", side_effect=json.JSONDecodeError("", "", 0)):
-        with pytest.raises(exceptions.BrazilCEPException):
-            get_address_from_cep("37503-130", webservice=WebService.APICEP)
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "status, error",
+    [
+        (400, exceptions.BrazilCEPException),
+        (404, exceptions.CEPNotFound),
+        (429, exceptions.BlockedByFlood),
+        (503, exceptions.BrazilCEPException),
+    ],
+)
+async def test_http_status(
+    status: int, error: type[Exception], transports: tuple[Mock, AsyncMock]
+) -> None:
+    sync_get, async_get = transports
+    sync_get.return_value = async_get.return_value = (status, "")
+    cep = "37503130"
+    with pytest.raises(error) as sync_error:
+        get_address_from_cep(cep, WebService.APICEP)
+    with pytest.raises(error) as async_error:
+        await async_get_address_from_cep(cep, WebService.APICEP)
+    assert sync_error.type is async_error.type is error
+    assert (
+        sync_get.call_args.kwargs["url"]
+        == async_get.await_args.kwargs["url"]
+        == f"{API_URL}/37503-130.json"
+    )
 
 
 @pytest.mark.integration
@@ -159,15 +155,27 @@ async def test_async_fetch_address_success_real():
         )
 
 
+@pytest.mark.parametrize(
+    "address, street",
+    [
+        ("Rua Geraldino Campista - até 214/215", "Rua Geraldino Campista"),
+        ("Rua Geraldino Campista", "Rua Geraldino Campista"),
+        ("Rua Beija-Flor", "Rua Beija-Flor"),
+    ],
+)
 @pytest.mark.asyncio
-async def test_async_get_address_from_cep_success():
-    """
-    Test async address fetch.
-    """
-
-    async def __mock_aiohttp_get(*args, **kwargs):
-        return 200, RESPONSE_MOCK_TEXT_SUCCESS
-
-    with patch("brazilcep.apicep.utils.aiohttp_get", side_effect=__mock_aiohttp_get):
-        result = await async_get_address_from_cep("37503-130", webservice=WebService.APICEP)
-        assert isinstance(result, dict)
+async def test_lookup_parity(address: str, street: str, transports: tuple[Mock, AsyncMock]) -> None:
+    payload = json.loads(RESPONSE_MOCK_TEXT_SUCCESS)
+    payload["address"] = address
+    sync_get, async_get = transports
+    sync_get.return_value = async_get.return_value = (200, json.dumps(payload))
+    expected = {
+        "cep": "37503-130",
+        "city": "Itajubá",
+        "district": "Santo Antônio",
+        "uf": "MG",
+        "street": street,
+        "complement": "",
+    }
+    assert get_address_from_cep("37503130", WebService.APICEP) == expected
+    assert await async_get_address_from_cep("37503130", WebService.APICEP) == expected

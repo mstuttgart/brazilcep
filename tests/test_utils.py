@@ -1,10 +1,18 @@
+import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import aiohttp
 import pytest
 import requests
+from requests_mock import Mocker
 
-from brazilcep import exceptions, utils
+from brazilcep import (
+    WebService,
+    async_get_address_from_cep,
+    exceptions,
+    get_address_from_cep,
+    utils,
+)
 
 URL = "https://api.com/99999999"
 
@@ -12,25 +20,28 @@ URL = "https://api.com/99999999"
 # sync tests
 
 
-def test_requests_get_timeout_error(requests_mock):
+@pytest.mark.parametrize("error", [requests.exceptions.Timeout, requests.exceptions.ReadTimeout])
+def test_requests_get_timeout_error(requests_mock: Mocker, error: type[Exception]) -> None:
     """
     Test requests_get with a timeout error.
     """
 
-    requests_mock.get(URL, exc=requests.exceptions.Timeout)
+    requests_mock.get(URL, exc=error)
 
-    with pytest.raises(exceptions.Timeout):
+    with pytest.raises(exceptions.Timeout) as caught:
         utils.requests_get(URL)
+    assert caught.type is exceptions.Timeout
 
 
-def test_connection_error(requests_mock):
+def test_connection_error(requests_mock: Mocker) -> None:
     """
     Test requests_get with a connection error.
     """
     requests_mock.get(URL, exc=requests.exceptions.ConnectionError)
 
-    with pytest.raises(exceptions.ConnectionError):
+    with pytest.raises(exceptions.ConnectionError) as caught:
         utils.requests_get(URL)
+    assert caught.type is exceptions.ConnectionError
 
 
 def test_http_error(requests_mock):
@@ -63,14 +74,15 @@ def test_too_many_redirects_error(requests_mock):
         utils.requests_get(URL)
 
 
-def test_general_exception_error(requests_mock):
+def test_general_exception_error(requests_mock: Mocker) -> None:
     """
     Test requests_get with a general_exception error.
     """
     requests_mock.get(URL, exc=Exception)
 
-    with pytest.raises(exceptions.BrazilCEPException):
+    with pytest.raises(exceptions.BrazilCEPException) as caught:
         utils.requests_get(URL)
+    assert caught.type is exceptions.BrazilCEPException
 
 
 # async tests
@@ -94,7 +106,7 @@ async def test_aiohttp_get_success():
 
 
 @pytest.mark.asyncio
-async def test_aiohttp_get_connection_error():
+async def test_aiohttp_get_connection_error() -> None:
     """
     Test aiohttp_get with a connection error.
     """
@@ -102,55 +114,142 @@ async def test_aiohttp_get_connection_error():
     with patch(
         "brazilcep.utils.aiohttp.ClientSession.get", side_effect=aiohttp.ClientConnectionError
     ):
-        with pytest.raises(exceptions.ConnectionError):
+        with pytest.raises(exceptions.ConnectionError) as caught:
             await utils.aiohttp_get(URL)
+        assert caught.type is exceptions.ConnectionError
+
+
+if hasattr(aiohttp, "ConnectionTimeoutError"):
+
+    @pytest.mark.asyncio
+    async def test_aiohttp_get_timeout() -> None:
+        error = aiohttp.ConnectionTimeoutError()
+        with patch("brazilcep.utils.aiohttp.ClientSession.get", side_effect=error):
+            with pytest.raises(exceptions.Timeout) as caught:
+                await utils.aiohttp_get(URL, timeout=1)
+        assert caught.type is exceptions.Timeout
+        assert caught.value.args == (error,)
 
 
 @pytest.mark.asyncio
-async def test_aiohttp_get_timeout():
-    """
-    Test aiohttp_get with a timeout error.
-    """
-
-    with patch(
-        "brazilcep.utils.aiohttp.ClientSession.get", side_effect=aiohttp.ConnectionTimeoutError
-    ):
-        with pytest.raises(exceptions.Timeout):
-            await utils.aiohttp_get(URL, timeout=1)
-
-
-@pytest.mark.asyncio
-async def test_aiohttp_get_client_error():
+async def test_aiohttp_get_client_error() -> None:
     """
     Test aiohttp_get with a client error.
     """
 
     with patch("brazilcep.utils.aiohttp.ClientSession.get", side_effect=aiohttp.ClientError):
-        with pytest.raises(exceptions.BrazilCEPException):
+        with pytest.raises(exceptions.BrazilCEPException) as caught:
             await utils.aiohttp_get(URL)
+        assert caught.type is exceptions.BrazilCEPException
 
 
 @pytest.mark.asyncio
-async def test_aiohttp_get_general_exception():
+async def test_aiohttp_get_general_exception() -> None:
     """
     Test aiohttp_get with a general exception.
     """
 
     with patch("brazilcep.utils.aiohttp.ClientSession.get", side_effect=Exception):
-        with pytest.raises(exceptions.BrazilCEPException):
+        with pytest.raises(exceptions.BrazilCEPException) as caught:
             await utils.aiohttp_get(URL)
+        assert caught.type is exceptions.BrazilCEPException
 
 
 @pytest.mark.asyncio
-async def test_raise_for_status():
-    """
-    Test aiohttp_get with raise_for_status response.
-    """
+async def test_raise_for_status() -> None:
+    request_info = MagicMock(spec=aiohttp.RequestInfo, real_url=URL)
+    error = aiohttp.ClientResponseError(request_info, (), status=503, message="Unavailable")
+    response = MagicMock()
+    response.__aenter__.return_value = response
+    response.raise_for_status.side_effect = error
 
-    mock_response = MagicMock()
-    mock_response.raise_for_status = MagicMock(side_effect=aiohttp.ClientResponseError)
-    mock_response.__aenter__.return_value = mock_response
-
-    with patch("brazilcep.utils.aiohttp.ClientSession.get", return_value=mock_response):
-        with pytest.raises(exceptions.BrazilCEPException):
+    with patch("brazilcep.utils.aiohttp.ClientSession.get", return_value=response):
+        with pytest.raises(exceptions.BrazilCEPException) as caught:
             await utils.aiohttp_get(URL, raise_for_status=True)
+    response.raise_for_status.assert_called_once_with()
+    assert caught.type is exceptions.BrazilCEPException
+    assert caught.value.args == (error,)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stage", ["entry", "read"])
+async def test_cancellation(stage: str) -> None:
+    started = asyncio.Event()
+
+    async def suspend() -> None:
+        started.set()
+        await asyncio.Event().wait()
+
+    with patch("brazilcep.utils.aiohttp.ClientSession") as session_cls:
+        session = session_cls.return_value
+        session.__aenter__.return_value = session
+        request = session.get.return_value
+        if stage == "entry":
+            request.__aenter__.side_effect = suspend
+        else:
+            request.__aenter__.return_value.text = AsyncMock(side_effect=suspend)
+
+        task = asyncio.create_task(utils.aiohttp_get(URL))
+        try:
+            await asyncio.wait_for(started.wait(), timeout=5)
+        finally:
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        assert task.cancelled()
+        session.__aexit__.assert_awaited_once()
+        if stage == "read":
+            request.__aexit__.assert_awaited_once()
+        else:
+            request.__aexit__.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "service, url, body",
+    [
+        (
+            WebService.OPENCEP,
+            "https://opencep.com/v1/01001000",
+            '{"cep":"01001-000","localidade":"São Paulo","uf":"SP"}',
+        ),
+        (
+            WebService.APICEP,
+            "https://cdn.apicep.com/file/apicep/01001-000.json",
+            '{"code":"01001-000","city":"São Paulo","state":"SP"}',
+        ),
+        (
+            WebService.VIACEP,
+            "https://viacep.com.br/ws/01001000/json",
+            '{"cep":"01001-000","localidade":"São Paulo","uf":"SP"}',
+        ),
+    ],
+)
+async def test_transport_options(service: WebService, url: str, body: str) -> None:
+    proxies = {"http": "http://plain.invalid", "https": "http://secure.invalid"}
+    expected = {
+        "cep": "01001-000",
+        "city": "São Paulo",
+        "uf": "SP",
+        "district": "",
+        "street": "",
+        "complement": "",
+    }
+    with patch("brazilcep.utils.requests.get") as get:
+        get.return_value.status_code = 200
+        get.return_value.text = body
+        assert get_address_from_cep("01.001-000", service, timeout=9, proxies=proxies) == expected
+        get.assert_called_once_with(url, timeout=9, proxies=proxies)
+        assert get_address_from_cep("01.001-000", service) == expected
+        assert get.call_args.kwargs.get("proxies") is None
+        assert get.call_args.kwargs["timeout"] == 5
+
+    with patch("brazilcep.utils.aiohttp.ClientSession.get") as async_get:
+        response = async_get.return_value.__aenter__.return_value
+        response.status = 200
+        response.text = AsyncMock(return_value=body)
+        for options, timeout in [({}, 5), ({"timeout": 9}, 9)]:
+            assert await async_get_address_from_cep("01.001-000", service, **options) == expected
+            assert async_get.call_args.args == (url,)
+            assert async_get.call_args.kwargs["timeout"].total == timeout
+            assert async_get.call_args.kwargs.get("proxy") is None

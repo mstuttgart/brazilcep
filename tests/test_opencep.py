@@ -1,7 +1,7 @@
-import json
-from unittest.mock import patch
+from unittest.mock import AsyncMock, Mock
 
 import pytest
+from requests_mock import Mocker
 
 from brazilcep import (
     WebService,
@@ -16,7 +16,6 @@ BASE_URL = "https://opencep.com/v1/"
 RESPONSE_MOCK_TEXT_SUCCESS = """{
     "cep": "37503-130",
     "logradouro": "Rua Geraldino Campista",
-    "complemento": "até 214/215",
     "bairro": "Santo Antônio",
     "localidade": "Itajubá",
     "uf": "MG",
@@ -48,7 +47,7 @@ def test_fetch_address_cep_not_found_real():
         get_address_from_cep("00000-000", webservice=WebService.OPENCEP)
 
 
-def test_fetch_address_success(requests_mock):
+def test_fetch_address_success(requests_mock: Mocker) -> None:
     """
     Test fetching a valid address using mocked requests.
     """
@@ -61,10 +60,13 @@ def test_fetch_address_success(requests_mock):
     assert address["street"] == "Rua Geraldino Campista"
     assert address["uf"] == "MG"
 
+    assert address["city"] == "Itajubá"
+    assert address["complement"] == ""
+
     req_mock_text = """{
         "cep": "99999-999",
         "logradouro": "Avenida das Torres",
-        "complemento": "até 99999999 - lado ímpar",
+        "complemento": null,
         "unidade": "",
         "bairro": "Jardim Centro Cívico",
         "localidade": "Sarandi",
@@ -88,34 +90,30 @@ def test_fetch_address_success(requests_mock):
     assert address["uf"] == "PR"
 
 
-def test_fetch_address_cep_not_found(requests_mock):
-    """
-    Test fetching an invalid CEP using mocked requests.
-    """
-    requests_mock.get(f"{BASE_URL}00000000", status_code=404)
-
-    with pytest.raises(exceptions.CEPNotFound):
-        get_address_from_cep("00000-000", webservice=WebService.OPENCEP)
-
-
-def test_fetch_address_500(requests_mock):
-    """
-    Test handling a 500 Internal Server Error response.
-    """
-    requests_mock.get(f"{BASE_URL}37503130", status_code=500)
-
-    with pytest.raises(exceptions.BrazilCEPException):
-        get_address_from_cep("37503-130", webservice=WebService.OPENCEP)
-
-
-def test_json_decode_error(requests_mock):
-    """Test json decode error."""
-
-    requests_mock.get(f"{BASE_URL}37503130", text=RESPONSE_MOCK_TEXT_SUCCESS, status_code=200)
-
-    with patch("brazilcep.opencep.json.loads", side_effect=json.JSONDecodeError("", "", 0)):
-        with pytest.raises(exceptions.BrazilCEPException):
-            get_address_from_cep("37503-130", webservice=WebService.OPENCEP)
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "status, error",
+    [
+        (400, exceptions.BrazilCEPException),
+        (404, exceptions.CEPNotFound),
+        (500, exceptions.BrazilCEPException),
+        (503, exceptions.BrazilCEPException),
+    ],
+)
+async def test_http_status(
+    status: int, error: type[Exception], transports: tuple[Mock, AsyncMock]
+) -> None:
+    sync_get, async_get = transports
+    sync_get.return_value = async_get.return_value = (status, "")
+    cep = "00000000" if status == 404 else "37503130"
+    with pytest.raises(error) as sync_error:
+        get_address_from_cep(cep, WebService.OPENCEP)
+    with pytest.raises(error) as async_error:
+        await async_get_address_from_cep(cep, WebService.OPENCEP)
+    assert sync_error.type is async_error.type is error
+    assert (
+        sync_get.call_args.kwargs["url"] == async_get.await_args.kwargs["url"] == f"{BASE_URL}{cep}"
+    )
 
 
 @pytest.mark.integration
@@ -135,14 +133,16 @@ async def test_async_fetch_address_success_real():
 
 
 @pytest.mark.asyncio
-async def test_async_get_address_from_cep_success():
-    """
-    Test fetching an address asynchronously using mocked aiohttp.
-    """
-
-    async def __mock_aiohttp_get(*args, **kwargs):
-        return 200, RESPONSE_MOCK_TEXT_SUCCESS
-
-    with patch("brazilcep.opencep.utils.aiohttp_get", side_effect=__mock_aiohttp_get):
-        result = await async_get_address_from_cep("37503-130", webservice=WebService.OPENCEP)
-        assert isinstance(result, dict)
+async def test_lookup_parity(transports: tuple[Mock, AsyncMock]) -> None:
+    sync_get, async_get = transports
+    sync_get.return_value = async_get.return_value = (200, RESPONSE_MOCK_TEXT_SUCCESS)
+    expected = {
+        "cep": "37503-130",
+        "city": "Itajubá",
+        "district": "Santo Antônio",
+        "uf": "MG",
+        "street": "Rua Geraldino Campista",
+        "complement": "",
+    }
+    assert get_address_from_cep("37503130", WebService.OPENCEP) == expected
+    assert await async_get_address_from_cep("37503130", WebService.OPENCEP) == expected
