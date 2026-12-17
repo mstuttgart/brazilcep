@@ -22,51 +22,47 @@ from brazilcep import exceptions, utils
 URL = "https://cdn.apicep.com/file/apicep/{}.json"
 
 
-def __format_response(response: dict) -> dict:
-    """
-    Formats the response from the ApiCEP API into a standardized address dictionary.
+def __format_response(response: dict, requested_cep: str) -> dict:
+    """Map and validate the six address fields.
 
-    This function processes the raw JSON response from the ApiCEP API and extracts
-    relevant address information, ensuring that all fields are properly formatted
-    and stripped of unnecessary whitespace.
+    The street is split at the first " - até" after validation.
 
     Args:
-        response (dict): The raw JSON response from the ApiCEP API
+        response: The decoded provider object.
+        requested_cep: Postal code used for the lookup.
 
     Returns:
-        A dictionary containing the formatted address data.
+        Six strings with empty strings for missing or null optional fields.
 
-        dict: A dictionary containing the formatted address data with the following keys:
-            - district (str): The neighborhood or district name.
-            - cep (str): The postal code (CEP).
-            - city (str): The name of the city.
-            - street (str): The street name, excluding any additional information.
-            - uf (str): The state abbreviation (e.g., "SP" for São Paulo).
-            - complement (str): Additional address details, if available.
+    Raises:
+        exceptions.BrazilCEPException: If a field is invalid or the CEP differs.
     """
-
-    return {
-        "district": response.get("district") or "",
-        "cep": response.get("code") or "",
-        "city": response.get("city") or "",
-        "street": (response.get("address") or "").split(" - até")[0],
-        "uf": response.get("state") or "",
+    fields = {
+        "district": response.get("district"),
+        "cep": response.get("code"),
+        "city": response.get("city"),
+        "street": response.get("address"),
+        "uf": response.get("state"),
         "complement": "",
     }
+    address = utils._validate_address(fields, requested_cep)
+    address["street"] = address["street"].split(" - até")[0]
+    return address
 
 
-def __handle_response(status_code: int, text: str):
+def __handle_response(status_code: int, text: str, requested_cep: str) -> dict:
     """
     Handles the API response based on the HTTP status code and response content.
 
     Args:
         status_code (int): The HTTP status code returned by the API.
         text (str): The raw response content as a string.
+        requested_cep (str): Postal code used for the lookup.
 
     Raises:
         exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
-        exceptions.BrazilCEPException: If the JSON root is not an object or the
-            HTTP status is unexpected.
+        exceptions.BrazilCEPException: If the response has an unexpected HTTP status,
+            a non-object JSON root, invalid address fields or a mismatched CEP.
         exceptions.InvalidCEP: If the API indicates the provided CEP (postal code) is invalid.
         exceptions.BlockedByFlood: If the API blocks the request due to excessive usage (rate limiting).
         exceptions.CEPNotFound: If the API indicates the requested CEP (postal code) was not found.
@@ -76,7 +72,7 @@ def __handle_response(status_code: int, text: str):
     """
 
     if status_code == 200:
-        return __format_response(utils._decode_json_object(text))
+        return __format_response(utils._decode_json_object(text), requested_cep)
 
     elif status_code == 404:
         raise exceptions.CEPNotFound()
@@ -113,8 +109,8 @@ def fetch_address(
         exceptions.BlockedByFlood: Raised when the API blocks the request due to excessive usage.
         exceptions.CEPNotFound: Raised when the requested CEP is not found.
         exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
-        exceptions.BrazilCEPException: If the JSON root is not an object or the
-            HTTP status is unexpected.
+        exceptions.BrazilCEPException: If the response has an unexpected HTTP status,
+            a non-object JSON root, invalid address fields or a mismatched CEP.
 
     Returns:
         dict: A dictionary containing the formatted address data.
@@ -122,7 +118,7 @@ def fetch_address(
     # apicep exige que o CEP esteja no formato XXXXX-XXX
     cep = f"{cep[:5]}-{cep[5:]}"
     status_code, text = utils.requests_get(url=URL.format(cep), timeout=timeout, proxies=proxies)
-    return __handle_response(status_code=status_code, text=text)
+    return __handle_response(status_code=status_code, text=text, requested_cep=cep)
 
 
 async def async_fetch_address(
@@ -150,8 +146,8 @@ async def async_fetch_address(
         exceptions.BlockedByFlood: Raised when the API blocks the request due to excessive usage.
         exceptions.CEPNotFound: Raised when the requested CEP is not found.
         exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
-        exceptions.BrazilCEPException: If the JSON root is not an object or the
-            HTTP status is unexpected.
+        exceptions.BrazilCEPException: If the response has an unexpected HTTP status,
+            a non-object JSON root, invalid address fields or a mismatched CEP.
 
     Returns:
         dict: A dictionary containing the formatted address data.
@@ -162,4 +158,4 @@ async def async_fetch_address(
     status_code, text = await utils.aiohttp_get(
         url=URL.format(cep), timeout=timeout, proxies=proxies
     )
-    return __handle_response(status_code=status_code, text=text)
+    return __handle_response(status_code=status_code, text=text, requested_cep=cep)

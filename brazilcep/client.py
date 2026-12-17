@@ -18,12 +18,11 @@ Main Features:
 
 import enum
 import math
-import re
 from collections.abc import Callable
 
 from . import apicep, exceptions, opencep, viacep
+from .utils import NUMBERS
 
-NUMBERS = re.compile(r"[^0-9]")
 DEFAULT_TIMEOUT: int = 5  # in seconds
 
 
@@ -97,12 +96,15 @@ def get_address_from_cep(
         KeyError: If the specified web service is not supported.
         brazilcep.exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
         brazilcep.exceptions.BrazilCEPException: If the decoded JSON is not an object
-            or the provider returns an unexpected HTTP status.
+            or the provider returns an unexpected HTTP status, invalid address
+            fields or a different CEP.
         brazilcep.exceptions.BlockedByFlood: If any provider returns HTTP 429
             (Too Many Requests).
 
     Returns:
-        dict: A dictionary containing the address data corresponding to the queried CEP.
+        dict: Six strings. The provider's cep must match the requested digits.
+            The cep, city and uf must be nonblank. Missing or null street,
+            district and complement values become empty strings.
 
     Examples:
         .. code-block:: python
@@ -151,12 +153,15 @@ async def async_get_address_from_cep(
         KeyError: If the specified web service is not supported.
         brazilcep.exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
         brazilcep.exceptions.BrazilCEPException: If the decoded JSON is not an object
-            or the provider returns an unexpected HTTP status.
+            or the provider returns an unexpected HTTP status, invalid address
+            fields or a different CEP.
         brazilcep.exceptions.BlockedByFlood: If any provider returns HTTP 429
             (Too Many Requests).
 
     Returns:
-        dict: A dictionary containing the address data corresponding to the queried CEP.
+        dict: Six strings. The provider's cep must match the requested digits.
+            The cep, city and uf must be nonblank. Missing or null street,
+            district and complement values become empty strings.
 
     Examples:
         .. code-block:: python

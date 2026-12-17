@@ -16,6 +16,7 @@ BASE_URL = "https://opencep.com/v1/"
 RESPONSE_MOCK_TEXT_SUCCESS = """{
     "cep": "37503-130",
     "logradouro": "Rua Geraldino Campista",
+    "complemento": "até 214/215",
     "bairro": "Santo Antônio",
     "localidade": "Itajubá",
     "uf": "MG",
@@ -61,7 +62,7 @@ def test_fetch_address_success(requests_mock: Mocker) -> None:
     assert address["uf"] == "MG"
 
     assert address["city"] == "Itajubá"
-    assert address["complement"] == ""
+    assert address["complement"] == "até 214/215"
 
     req_mock_text = """{
         "cep": "99999-999",
@@ -147,7 +148,7 @@ async def test_lookup_parity(transports: tuple[Mock, AsyncMock]) -> None:
         "district": "Santo Antônio",
         "uf": "MG",
         "street": "Rua Geraldino Campista",
-        "complement": "",
+        "complement": "até 214/215",
     }
     assert get_address_from_cep("37503130", WebService.OPENCEP) == expected
     assert await async_get_address_from_cep("37503130", WebService.OPENCEP) == expected

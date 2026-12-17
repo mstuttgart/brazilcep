@@ -1,10 +1,45 @@
 import asyncio
 import json
+import re
 
 import aiohttp
 import requests
 
 from . import exceptions
+
+NUMBERS = re.compile(r"[^0-9]")
+
+
+def _validate_address(address: dict, requested_cep: str) -> dict[str, str]:
+    """Validate a newly mapped address and normalize null optional fields in place.
+
+    Args:
+        address: The six address fields mapped by the provider.
+        requested_cep: Postal code used for the lookup.
+
+    Returns:
+        The validated address containing only strings.
+
+    Raises:
+        exceptions.BrazilCEPException: If a field is invalid or the CEP differs.
+    """
+    for field in ("cep", "city", "uf"):
+        value = address[field]
+        if not isinstance(value, str) or not value.strip():
+            raise exceptions.BrazilCEPException(f"Expected a nonblank string for {field}.")
+
+    for field in ("street", "district", "complement"):
+        value = address[field]
+        if value is None:
+            address[field] = ""
+        elif not isinstance(value, str):
+            raise exceptions.BrazilCEPException(f"Expected a string or null for {field}.")
+
+    digits = NUMBERS.sub("", address["cep"])
+    if len(digits) != 8 or digits != NUMBERS.sub("", requested_cep):
+        raise exceptions.BrazilCEPException("Returned cep must match the eight requested digits.")
+
+    return address
 
 
 def _decode_json_object(text: str) -> dict:

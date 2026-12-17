@@ -35,8 +35,27 @@ The result is a *dict* object called ``address``. You can retrieve all the addre
         'city': 'city ABC',
         'street': 'str',
         'uf': 'str',
-        'complement': 'str',
+        'complement': 'até 214/215',
     }
+
+Address fields
+--------------
+
+Both lookup functions return exactly six strings. BrazilCEP ignores extra
+provider fields.
+
+* ``cep``, ``city`` and ``uf`` must be present and contain non-whitespace text.
+  The returned CEP must have the same eight ASCII digits as the request.
+  BrazilCEP preserves the provider's formatting, including leading zeros.
+* Missing or null ``street``, ``district`` and ``complement`` values become empty
+  strings. Empty strings and whitespace-only strings are preserved. OpenCEP
+  and ViaCEP map ``complemento`` to ``complement``. ApiCEP returns an empty complement.
+  ApiCEP keeps the street text before the first ``" - até"``.
+
+Invalid required values, incompatible field types and mismatched CEPs raise
+:exc:`~brazilcep.exceptions.BrazilCEPException`. Callers that previously received
+incomplete addresses or values such as numbers and booleans should handle this
+exception. These checks do not verify geographic accuracy.
 
 CEP format and validation
 -------------------------
@@ -139,7 +158,7 @@ Then, call the `get_address_from_cep` method with the `webservice` parameter::
       'city': 'city ABC',
       'street': 'str',
       'uf': 'str',
-      'complement': 'str',
+      'complement': '',
     }
 
 The possible values for the `webservice` parameter are:
@@ -170,8 +189,8 @@ Malformed JSON, an empty body or whitespace alone raises
 
 A valid JSON value must also be an object. Arrays, strings, numbers, booleans
 and ``null`` raise :exc:`~brazilcep.exceptions.BrazilCEPException`. An empty
-object (``{}``) passes this check. The check does not verify whether individual
-address fields are present or valid.
+object (``{}``) passes JSON decoding but fails address validation because the
+required fields are missing.
 
 For HTTP errors, BrazilCEP uses the provider's status mapping even when the
 response body is plain text or malformed JSON.

@@ -149,6 +149,14 @@ All queries return a dictionary with the following structure:
     "complement": str,  # Additional information (may be empty)
 }
 ```
+
+The returned CEP keeps its original formatting and must match the eight ASCII
+digits requested. The CEP, city and UF must be nonblank strings. Missing or
+null optional fields become empty strings. OpenCEP and ViaCEP preserve the
+`complemento` field as `complement`. ApiCEP returns an empty complement.
+Invalid field types, missing required values and mismatched CEPs raise
+`brazilcep.exceptions.BrazilCEPException`.
+
 ## Supported Web Services
 
 | Service                         | Website               | Status   | Rate Limit |
