@@ -1,41 +1,39 @@
-name: Publish Python 🐍 Distribution 📦 to PyPI and TestPyPI
+name: Publish Python Distribution to PyPI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     tags:
       - "*"
 
+permissions:
+  contents: read
+
 jobs:
   build:
-    name: Build Distribution 📦
+    name: Build Distribution
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - name: Set Up Python
-        uses: actions/setup-python@v4
+      - uses: astral-sh/setup-uv@v7
         with:
-          python-version: "3.*"
+          python-version: "3.14"
 
-      - name: Install Build Dependencies
-        run: pip install ".[build]"
+      - name: Build distribution packages
+        run: uv build
 
-      - name: Build Distribution Packages
-        run: python3 -m build
-
-      - name: Upload Distribution Packages
+      - name: Upload distribution packages
         uses: actions/upload-artifact@v4
         with:
           name: python-package-distributions
           path: dist/
+          if-no-files-found: error
 
   publish-to-pypi:
-    name: Publish Distribution 📦 to PyPI
-    if: startsWith(github.ref, 'refs/tags/') # Only publish on tag pushes
+    name: Publish Distribution to PyPI
+    if: startsWith(github.ref, 'refs/tags/')
     needs: build
     runs-on: ubuntu-latest
 
@@ -47,7 +45,7 @@ jobs:
       id-token: write
 
     steps:
-      - name: Download Distribution Packages
+      - name: Download distribution packages
         uses: actions/download-artifact@v4
         with:
           name: python-package-distributions

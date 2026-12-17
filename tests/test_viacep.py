@@ -1,8 +1,6 @@
 import json
-import os
-from unittest.mock import patch
+from unittest.mock import AsyncMock, Mock
 
-import dotenv
 import pytest
 
 from brazilcep import (
@@ -10,12 +8,8 @@ from brazilcep import (
     async_get_address_from_cep,
     exceptions,
     get_address_from_cep,
+    viacep,
 )
-
-dotenv.load_dotenv()
-
-IN_GITHUB_ACTIONS = os.getenv("GITHUB_ACTIONS") == "true"
-SKIP_REAL_TEST = os.getenv("SKIP_REAL_TEST", False)
 
 BASE_URL = "https://viacep.com.br/ws"
 
@@ -33,10 +27,7 @@ RESPONSE_MOCK_TEXT_SUCCESS = """{
 }"""
 
 
-@pytest.mark.skipif(
-    SKIP_REAL_TEST or IN_GITHUB_ACTIONS,
-    reason="Skip real API tests in certain environments.",
-)
+@pytest.mark.integration
 def test_get_address_from_cep_success_real():
     """
     Test successful address retrieval from real API.
@@ -51,10 +42,7 @@ def test_get_address_from_cep_success_real():
     assert address["uf"] == "MG"
 
 
-@pytest.mark.skipif(
-    SKIP_REAL_TEST or IN_GITHUB_ACTIONS,
-    reason="Skip real API tests in certain environments.",
-)
+@pytest.mark.integration
 def test_get_address_from_cep_not_found_real():
     """
     Test address not found scenario with real API.
@@ -83,56 +71,70 @@ def test_get_address_from_cep_success(requests_mock):
     assert address["uf"] == "MG"
 
 
-def test_get_address_from_cep_not_found(requests_mock):
-    """
-    Test address not found scenario with mocked API.
-    """
-    mock_response = '{"erro": "true"}'
-
-    requests_mock.get(f"{BASE_URL}/00000000/json", text=mock_response)
-    with pytest.raises(exceptions.CEPNotFound):
-        get_address_from_cep("00000-000", webservice=WebService.VIACEP)
-
-    requests_mock.get(f"{BASE_URL}/99999999/json", text=mock_response)
-    with pytest.raises(exceptions.CEPNotFound):
-        get_address_from_cep("99999-999", webservice=WebService.VIACEP)
+@pytest.mark.asyncio
+@pytest.mark.parametrize("flag", [True, "true"])
+@pytest.mark.parametrize("cep", ["00000-000", "99999-999"])
+async def test_get_address_from_cep_not_found(
+    cep: str, flag: bool | str, transports: tuple[Mock, AsyncMock]
+) -> None:
+    sync_get, async_get = transports
+    sync_get.return_value = async_get.return_value = (200, json.dumps({"erro": flag}))
+    with pytest.raises(exceptions.CEPNotFound) as sync_error:
+        get_address_from_cep(cep, WebService.VIACEP)
+    with pytest.raises(exceptions.CEPNotFound) as async_error:
+        await async_get_address_from_cep(cep, WebService.VIACEP)
+    assert sync_error.type is async_error.type is exceptions.CEPNotFound
+    url = f"{BASE_URL}/{cep.replace('-', '')}/json"
+    assert sync_get.call_args.kwargs["url"] == async_get.await_args.kwargs["url"] == url
 
 
 def test_get_address_invalid_cep(requests_mock):
     """
-    Test invalid CEP scenario.
+    Check ViaCEP’s HTTP 400 handling independently of client validation.
     """
     requests_mock.get(f"{BASE_URL}/3750313/json", status_code=400)
 
     with pytest.raises(exceptions.InvalidCEP):
-        get_address_from_cep("37503-13", webservice=WebService.VIACEP)
+        viacep.fetch_address("3750313")
+    assert requests_mock.call_count == 1
 
 
-def test_fetch_address_404(requests_mock):
-    """
-    Test 404 error scenario.
-    """
-    requests_mock.get(f"{BASE_URL}/37503130/json", status_code=404)
-
-    with pytest.raises(exceptions.BrazilCEPException):
-        get_address_from_cep("37503-130", webservice=WebService.VIACEP)
-
-
-def test_json_decode_error(requests_mock):
-    """
-    Test json decode error.
-    """
-
-    requests_mock.get(f"{BASE_URL}/37503130/json", text=RESPONSE_MOCK_TEXT_SUCCESS)
-
-    with patch("brazilcep.viacep.json.loads", side_effect=json.JSONDecodeError("", "", 0)):
-        with pytest.raises(exceptions.BrazilCEPException):
-            get_address_from_cep("37503-130", webservice=WebService.VIACEP)
-
-
-@pytest.mark.skipif(
-    SKIP_REAL_TEST or IN_GITHUB_ACTIONS, reason="Skip real API tests in certain environments."
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "status, error",
+    [
+        (400, exceptions.InvalidCEP),
+        (404, exceptions.ProviderError),
+        (429, exceptions.BlockedByFlood),
+        (503, exceptions.ProviderError),
+    ],
 )
+@pytest.mark.parametrize("body", ["", "{", "private error details"])
+async def test_http_status(
+    status: int, error: type[Exception], body: str, transports: tuple[Mock, AsyncMock]
+) -> None:
+    sync_get, async_get = transports
+    sync_get.return_value = async_get.return_value = (status, body)
+    cep = "37503130"
+    with pytest.raises(error) as sync_error:
+        get_address_from_cep(cep, WebService.VIACEP)
+    with pytest.raises(error) as async_error:
+        await async_get_address_from_cep(cep, WebService.VIACEP)
+    assert sync_error.type is async_error.type is error
+    for exc in (sync_error.value, async_error.value):
+        assert "private error details" not in str(exc)
+        if error is exceptions.ProviderError:
+            assert exc.args == (f"Unexpected error. Status code: {status}",)
+            assert exc.__cause__ is None
+    assert not async_get.await_args.kwargs.get("raise_for_status", False)
+    assert (
+        sync_get.call_args.kwargs["url"]
+        == async_get.await_args.kwargs["url"]
+        == f"{BASE_URL}/37503130/json"
+    )
+
+
+@pytest.mark.integration
 @pytest.mark.asyncio
 async def test_async_fetch_address_success_real():
     """
@@ -149,14 +151,18 @@ async def test_async_fetch_address_success_real():
 
 
 @pytest.mark.asyncio
-async def test_async_get_address_from_cep_success():
-    """
-    Test asynchronous address retrieval.
-    """
-
-    async def __mock_aiohttp_get(*args, **kwargs):
-        return 200, RESPONSE_MOCK_TEXT_SUCCESS
-
-    with patch("brazilcep.opencep.utils.aiohttp_get", side_effect=__mock_aiohttp_get):
-        result = await async_get_address_from_cep("37503-130", webservice=WebService.VIACEP)
-        assert isinstance(result, dict)
+async def test_lookup_parity(transports: tuple[Mock, AsyncMock]) -> None:
+    payload = json.loads(RESPONSE_MOCK_TEXT_SUCCESS)
+    payload["erro"] = False
+    sync_get, async_get = transports
+    sync_get.return_value = async_get.return_value = (200, json.dumps(payload))
+    expected = {
+        "cep": "37503-130",
+        "city": "Itajubá",
+        "district": "Santo Antônio",
+        "uf": "MG",
+        "street": "Rua Geraldino Campista",
+        "complement": "até 214/215",
+    }
+    assert get_address_from_cep("37503130", WebService.VIACEP) == expected
+    assert await async_get_address_from_cep("37503130", WebService.VIACEP) == expected

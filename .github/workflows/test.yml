@@ -1,34 +1,32 @@
-# This workflow will install Python dependencies, run tests and lint with a variety of Python versions
-# For more information see: https://help.github.com/actions/language-and-framework-guides/using-python-with-github-actions
----
-name: Github CI PyTest
+name: CI Tests
 
 on:
   push:
-    branches:
-      - main
-      - develop
-
+    branches: [main, develop]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  ci:
+  test:
     strategy:
       fail-fast: false
-
       matrix:
-        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
-        os: [ubuntu-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
 
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-python@v4
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: ${{ matrix.python-version }}
+          enable-cache: true
 
-      - name: Install test dependencies
-        run: pip install ".[dev]"
+      - name: Install dependencies
+        run: uv sync --locked --extra dev
 
       - name: Run tests
-        run: make test
+        run: uv run --extra dev just test

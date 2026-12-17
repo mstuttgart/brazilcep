@@ -36,7 +36,6 @@ pip-delete-this-directory.txt
 
 # Unit test / coverage reports
 htmlcov/
-.tox/
 .coverage
 .coverage.*
 .cache
@@ -70,6 +69,7 @@ main.py
 .venv
 .env
 env
+.venv-3.*/
 
 # mkdocs
 site

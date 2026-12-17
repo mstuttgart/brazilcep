@@ -35,10 +35,43 @@ The result is a *dict* object called ``address``. You can retrieve all the addre
         'city': 'city ABC',
         'street': 'str',
         'uf': 'str',
-        'complement': 'str',
+        'complement': 'até 214/215',
     }
 
-**Note:** The CEP must always be a string.
+Address fields
+--------------
+
+Both lookup functions return exactly six strings. BrazilCEP ignores extra
+provider fields.
+
+* ``cep``, ``city`` and ``uf`` must be present and contain non-whitespace text.
+  The returned CEP must have the same eight ASCII digits as the request.
+  BrazilCEP preserves the provider's formatting, including leading zeros.
+* Missing or null ``street``, ``district`` and ``complement`` values become empty
+  strings. Empty strings and whitespace-only strings are preserved. OpenCEP
+  and ViaCEP map ``complemento`` to ``complement``. ApiCEP returns an empty complement.
+  ApiCEP keeps the street text before the first ``" - até"``.
+
+Invalid required values, incompatible field types and mismatched CEPs raise
+:exc:`~brazilcep.exceptions.InvalidResponse`. Callers that previously received
+incomplete addresses or values such as numbers and booleans should handle this
+exception. These checks do not verify geographic accuracy.
+
+CEP format and validation
+-------------------------
+
+Both lookup functions keep only ASCII digits (0–9) and preserve leading zeros.
+For example, ``"CEP: 01001-000"`` and ``"abc01001000xyz"`` both become ``"01001000"``.
+
+BrazilCEP rejects invalid input before contacting a provider.
+
+* Non-string values, empty strings and whitespace-only strings raise ``ValueError``.
+* Any other string that leaves fewer or more than eight ASCII digits raises
+  ``brazilcep.exceptions.InvalidCEP``. This includes strings containing only
+  letters, punctuation or non-ASCII digits.
+
+Eight digits satisfy the local format check. For example, ``"00000000"`` reaches
+the provider, which determines whether the CEP exists.
 
 Asynchronous Requests with BrazilCEP
 ------------------------------------
@@ -68,22 +101,36 @@ By leveraging asynchronous requests, you can improve the performance and scalabi
 Timeouts
 --------
 
-You can specify a timeout for BrazilCEP requests using the ``timeout`` parameter. This is highly recommended for production code to prevent your program from hanging indefinitely.
+Both lookup functions default to 5 seconds. Pass a positive finite integer or float
+such as ``timeout=0.5``, or use ``timeout=None`` to disable timeouts. Zero, negative
+values, NaN and infinities raise ``ValueError``. Booleans and unsupported types
+raise ``TypeError`` before any request is sent.
+
+Requests applies the synchronous timeout separately to connecting and waiting
+between reads. A response that keeps sending data can take longer than the
+configured interval. For asynchronous lookups, aiohttp applies a total timeout
+to the entire request.
 
 Proxy
 -----
 
-BrazilCEP supports proxy settings following the *requests* library pattern::
+Both lookup functions accept mappings of protocol names to proxy URLs or
+``None``. The caller's mapping stays unchanged. Synchronous lookups pass a
+copy to Requests. An entry such as ``{"https": None}`` removes the matching key
+when Requests merges proxy settings. Other keys can still apply.
 
-    from brazilcep import get_address_from_cep
+All providers use HTTPS, so asynchronous lookups use only the ``https`` entry.
+If it is missing or ``None``, aiohttp receives no explicit proxy.
 
-    proxies = {
-        'https': "00.00.000.000",
-        'http': '00.00.000.000',
-    }
+.. code-block:: python
 
-    # Set proxies
-    get_address_from_cep('37503-130', proxies=proxies)
+    from brazilcep import async_get_address_from_cep, get_address_from_cep
+
+    proxies = {"https": "http://proxy.example:8080"}
+    address = get_address_from_cep("37503-130", proxies=proxies)
+
+    async def lookup():
+        return await async_get_address_from_cep("37503-130", proxies=proxies)
 
 For more details, refer to the official `requests documentation <https://requests.readthedocs.io/en/latest/user/advanced/#proxies>`_.
 
@@ -115,7 +162,7 @@ Then, call the `get_address_from_cep` method with the `webservice` parameter::
       'city': 'city ABC',
       'street': 'str',
       'uf': 'str',
-      'complement': 'str',
+      'complement': '',
     }
 
 The possible values for the `webservice` parameter are:
@@ -127,15 +174,43 @@ The possible values for the `webservice` parameter are:
 Errors and Exceptions
 ---------------------
 
-BrazilCEP provides a set of exceptions to handle errors during the query process:
+Catch the most specific errors first. For example, a timeout is a
+``TransportError``, and a malformed address raises ``InvalidResponse``, a
+``ProviderError``. The same handlers work around an awaited lookup.
 
-- :exc:`~brazilcep.exceptions.InvalidCEP`: Raised when an invalid CEP is provided.
-- :exc:`~brazilcep.exceptions.CEPNotFound`: Raised when the CEP is not found in the selected API.
-- :exc:`~brazilcep.exceptions.BlockedByFlood`: Raised when too many CEP requests are made in a short period.
-- :exc:`~brazilcep.exceptions.ConnectionError`: Raised when a connection error occurs.
-- :exc:`~brazilcep.exceptions.HTTPError`: Raised when an HTTP error occurs.
-- :exc:`~brazilcep.exceptions.URLRequired`: Raised when an invalid URL is used for a CEP request.
-- :exc:`~brazilcep.exceptions.TooManyRedirects`: Raised when too many redirects occur.
-- :exc:`~brazilcep.exceptions.Timeout`: Raised when a request times out.
+.. code-block:: python
 
-All exceptions explicitly raised by BrazilCEP inherit from :exc:`brazilcep.exceptions.BrazilCEPException`.
+    from brazilcep import exceptions, get_address_from_cep
+
+    try:
+        address = get_address_from_cep("37503130")
+    except exceptions.Timeout:
+        print("The request timed out.")
+    except exceptions.TransportError as error:
+        print("HTTP client failure", error)
+    except exceptions.InvalidResponse as error:
+        print("Invalid provider data", error)
+    except exceptions.ProviderError as error:
+        print("Provider error", error)
+    except exceptions.BrazilCEPException as error:
+        print("Lookup failed", error)
+
+``TransportError`` groups recognized HTTP client failures. A response error
+raised by the client becomes ``HTTPError``. When a provider returns an HTTP
+status, BrazilCEP applies that provider's mapping. HTTP 429 raises
+``BlockedByFlood``. Unexpected statuses raise ``ProviderError``. ``InvalidCEP``
+and ``CEPNotFound`` remain direct subclasses of ``BrazilCEPException``.
+
+For HTTP 200 responses, both lookup functions check JSON syntax first.
+Malformed JSON, an empty body or whitespace alone raises
+:exc:`~brazilcep.exceptions.JSONLoadError`. Its ``__cause__`` is the original
+``json.JSONDecodeError``. You can catch ``JSONLoadError`` through
+``InvalidResponse``, ``ProviderError`` or ``BrazilCEPException``.
+
+A valid JSON value must also be an object. Arrays, strings, numbers, booleans
+and ``null`` raise :exc:`~brazilcep.exceptions.InvalidResponse`. An empty
+object (``{}``) passes JSON decoding but fails address validation because the
+required fields are missing.
+
+For HTTP errors, BrazilCEP uses the provider's status mapping even when the
+response body is plain text or malformed JSON.

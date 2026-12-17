@@ -21,5 +21,4 @@ assignees: ''
 
 ```python
 import brazilcep
-
 ```

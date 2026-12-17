@@ -87,7 +87,7 @@ pip install brazilcep
 import brazilcep
 
 # Query a CEP
-address = brazilcep.get_address_from_cep('37503-130')
+address = brazilcep.get_address_from_cep("37503-130")
 
 print(address)
 # Output:
@@ -107,9 +107,11 @@ print(address)
 import asyncio
 import brazilcep
 
+
 async def main():
-    address = await brazilcep.async_get_address_from_cep('37503-130')
+    address = await brazilcep.async_get_address_from_cep("37503-130")
     print(address)
+
 
 asyncio.run(main())
 ```
@@ -123,31 +125,95 @@ BrazilCEP supports multiple CEP lookup services. You can specify which one to us
 ```python
 from brazilcep import get_address_from_cep, WebService
 
-# Using ViaCEP (default for backwards compatibility, but OpenCEP is now default)
-address = get_address_from_cep('37503-130', webservice=WebService.VIACEP)
+# Using OpenCEP (default)
+address = get_address_from_cep("37503-130", webservice=WebService.OPENCEP)
+
+# Using ViaCEP
+address = get_address_from_cep("37503-130", webservice=WebService.VIACEP)
 
 # Using ApiCEP
-address = get_address_from_cep('37503-130', webservice=WebService.APICEP)
-
-# Using OpenCEP (default)
-address = get_address_from_cep('37503-130', webservice=WebService.OPENCEP)
+address = get_address_from_cep("37503-130", webservice=WebService.APICEP)
 ```
 
 ## Response Format
 
-All queries return a dictionary with the following structure:
+Both lookup functions return ordinary Python dictionaries. You can import the
+public `Address` TypedDict to annotate a result:
+
+```python
+from brazilcep import Address, get_address_from_cep
+
+address: Address = get_address_from_cep("37503130")
+```
+
+All six keys are required and their values are strings. Type checkers use
+`Address` to check your code. BrazilCEP validates provider data at runtime
+before returning the dictionary. The result has the following structure:
 
 ```python
 {
-    'cep': str,        # Postal code (e.g., '37503-130')
-    'street': str,     # Street name (e.g., 'Rua Geraldino Campista')
-    'district': str,   # Neighborhood/district (e.g., 'Santo Antônio')
-    'city': str,       # City name (e.g., 'Itajubá')
-    'uf': str,         # State abbreviation (e.g., 'MG')
-    'complement': str  # Additional information (may be empty)
+    "cep": str,  # Postal code (e.g., '37503-130')
+    "street": str,  # Street name (e.g., 'Rua Geraldino Campista')
+    "district": str,  # Neighborhood/district (e.g., 'Santo Antônio')
+    "city": str,  # City name (e.g., 'Itajubá')
+    "uf": str,  # State abbreviation (e.g., 'MG')
+    "complement": str,  # Additional information (may be empty)
 }
-
 ```
+
+The returned CEP keeps its original formatting and must match the eight ASCII
+digits requested. The CEP, city and UF must be nonblank strings. Missing or
+null optional fields become empty strings. OpenCEP and ViaCEP preserve the
+`complemento` field as `complement`. ApiCEP returns an empty complement.
+Invalid field types, missing required values and mismatched CEPs raise
+`brazilcep.exceptions.InvalidResponse`.
+
+## Handling lookup errors
+
+All exception imports remain available from `brazilcep.exceptions`. Both lookup
+modes use the same hierarchy.
+
+```text
+BrazilCEPException
+├── InvalidCEP
+├── CEPNotFound
+├── TransportError
+│   ├── ConnectionError
+│   ├── Timeout
+│   ├── HTTPError
+│   ├── URLRequired
+│   └── TooManyRedirects
+└── ProviderError
+    ├── BlockedByFlood
+    └── InvalidResponse
+        └── JSONLoadError
+```
+
+Catch specific exceptions before their parents. `TransportError` covers recognized
+HTTP client failures. `ProviderError` covers rate limits, unexpected statuses and
+unusable responses. Its `InvalidResponse` subclass covers JSON and address errors.
+
+```python
+from brazilcep import exceptions, get_address_from_cep
+
+try:
+    address = get_address_from_cep("37503130")
+except exceptions.Timeout:
+    print("The request timed out.")
+except exceptions.TransportError as error:
+    print("HTTP client failure", error)
+except exceptions.InvalidResponse as error:
+    print("Invalid provider data", error)
+except exceptions.ProviderError as error:
+    print("Provider error", error)
+except exceptions.BrazilCEPException as error:
+    print("Lookup failed", error)
+```
+
+Existing `BrazilCEPException` handlers still catch every library exception.
+Code comparing exact types or direct bases should account for the new categories.
+Public argument errors still use `ValueError`, `TypeError` and `KeyError` where applicable.
+
 ## Supported Web Services
 
 | Service                         | Website               | Status   | Rate Limit |

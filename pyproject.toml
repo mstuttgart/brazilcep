@@ -1,24 +1,23 @@
 [build-system]
-requires = ["setuptools"]
+requires = ["setuptools>=77.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "brazilcep"
 description = "Minimalist and easy-to-use Python library designed to query CEP (Postal Address Code) data"
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Michell Stuttgart", email = "michellstut@gmail.com" }]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dynamic = ["version"]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
-  "License :: OSI Approved :: MIT License",
   "Operating System :: OS Independent",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.9",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
@@ -37,18 +36,15 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-  "tox>=4.23.2",
   "pytest>=7.3.1",
   "pytest-asyncio",
-  "mypy>=1.0,<1.5",
+  "mypy>=1.19",
   "types-requests",
   "requests-mock>=1.10.0",
-  "black>=23.0,<24.0",
-  "isort>=5.12,<5.13",
-  "pre-commit>=4.0.1",
-  "python-dotenv",
   "ruff",
   "ipdb",
+  "rust-just>=1.59.0",
+  "prek>=0.6.1",
 ]
 coverage = [
   "coveralls>=3.3.1",
@@ -64,7 +60,6 @@ docs = [
   "sphinx-autobuild==2021.3.14",
   "sphinx-autodoc-typehints==1.23.3",
 ]
-build = ["build==1.2.2.post1"]
 
 [project.urls]
 Documentation = "https://brazilcep.readthedocs.io/index.html"
@@ -79,7 +74,6 @@ ignore = [
   "docs/**",
   "bin/**",
   "*.yml",
-  ".tox.ini",
   ".pylintrc",
 ]
 
@@ -102,28 +96,24 @@ brazilcep = ["py.typed"]
 [tool.setuptools.dynamic]
 version = { attr = "brazilcep.__version__.__version__" }
 
-[tool.black]
+[tool.ruff]
 line-length = 100
-include = '\.pyi?$'
-exclude = '''
-(
-  __pycache__
-  | \.git
-  | \.mypy_cache
-  | \.pytest_cache
-  | \.vscode
-  | \.venv
-  | \bdist\b
-  | \bdoc\b
-  | \.nox
-  | \.github
-)
-'''
+target-version = "py310"
+extend-exclude = ["docs"]
 
-[tool.isort]
-profile = "black"
-multi_line_output = 3
-skip = ["docs"]
+[tool.ruff.lint]
+select = [
+  "E4",
+  "E7",
+  "E9",
+  "F",
+  "I",
+  "UP",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
 
 [tool.pyright]
 reportPrivateImportUsage = false
@@ -141,3 +131,7 @@ omit = ["tests/*"]
 
 [tool.pytest.ini_options]
 asyncio_default_fixture_loop_scope = "function"
+addopts = "--strict-markers"
+markers = [
+    "integration: tests that require access to external web services",
+]
