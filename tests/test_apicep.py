@@ -5,6 +5,7 @@ import pytest
 
 from brazilcep import (
     WebService,
+    apicep,
     async_get_address_from_cep,
     exceptions,
     get_address_from_cep,
@@ -49,11 +50,11 @@ def test_fetch_address_success_real():
 @pytest.mark.integration
 def test_fetch_address_cep_not_found_real():
     """
-    Test invalid CEP with real API.
+    Check ApiCEP’s response to a short CEP directly, bypassing client validation.
     """
     with pytest.raises(exceptions.CEPNotFound):
         try:
-            get_address_from_cep("37503-13", webservice=WebService.APICEP)
+            apicep.fetch_address("3750313")
 
         except exceptions.BlockedByFlood:
             pytest.skip(

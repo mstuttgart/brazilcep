@@ -8,6 +8,7 @@ from brazilcep import (
     async_get_address_from_cep,
     exceptions,
     get_address_from_cep,
+    viacep,
 )
 
 BASE_URL = "https://viacep.com.br/ws"
@@ -89,12 +90,13 @@ async def test_get_address_from_cep_not_found(
 
 def test_get_address_invalid_cep(requests_mock):
     """
-    Test invalid CEP scenario.
+    Check ViaCEP’s HTTP 400 handling independently of client validation.
     """
     requests_mock.get(f"{BASE_URL}/3750313/json", status_code=400)
 
     with pytest.raises(exceptions.InvalidCEP):
-        get_address_from_cep("37503-13", webservice=WebService.VIACEP)
+        viacep.fetch_address("3750313")
+    assert requests_mock.call_count == 1
 
 
 @pytest.mark.asyncio

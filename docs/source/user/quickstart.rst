@@ -38,7 +38,21 @@ The result is a *dict* object called ``address``. You can retrieve all the addre
         'complement': 'str',
     }
 
-**Note:** The CEP must always be a string.
+CEP format and validation
+-------------------------
+
+Both lookup functions keep only ASCII digits (0–9) and preserve leading zeros.
+For example, ``"CEP: 01001-000"`` and ``"abc01001000xyz"`` both become ``"01001000"``.
+
+BrazilCEP rejects invalid input before contacting a provider.
+
+* Non-string values, empty strings and whitespace-only strings raise ``ValueError``.
+* Any other string that leaves fewer or more than eight ASCII digits raises
+  ``brazilcep.exceptions.InvalidCEP``. This includes strings containing only
+  letters, punctuation or non-ASCII digits.
+
+Eight digits satisfy the local format check. For example, ``"00000000"`` reaches
+the provider, which determines whether the CEP exists.
 
 Asynchronous Requests with BrazilCEP
 ------------------------------------

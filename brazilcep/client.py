@@ -21,7 +21,7 @@ import math
 import re
 from collections.abc import Callable
 
-from . import apicep, opencep, viacep
+from . import apicep, exceptions, opencep, viacep
 
 NUMBERS = re.compile(r"[^0-9]")
 DEFAULT_TIMEOUT: int = 5  # in seconds
@@ -76,7 +76,10 @@ def get_address_from_cep(
     of request parameters such as timeout and proxy settings.
 
     Args:
-        cep (str): The Brazilian postal code (CEP) to query.
+        cep (str): A postal code containing exactly eight ASCII digits.
+            Other characters are ignored and leading zeros are preserved.
+            BrazilCEP checks the structure before network access. The provider
+            determines whether the CEP exists.
         webservice (WebService, optional): The web service to use.
             Defaults to WebService.OPENCEP.
         timeout (int | float | None, optional): Positive finite seconds, default 5.
@@ -87,8 +90,10 @@ def get_address_from_cep(
 
     Raises:
         TypeError: If timeout is a boolean or an unsupported type.
-        ValueError: If the CEP is not a non-empty string or a numeric timeout
-            is nonpositive or nonfinite.
+        ValueError: If the CEP is a non-string, empty or whitespace-only,
+            or a numeric timeout is nonpositive or nonfinite.
+        brazilcep.exceptions.InvalidCEP: If normalization leaves fewer or more
+            than eight ASCII digits.
         KeyError: If the specified web service is not supported.
         brazilcep.exceptions.BlockedByFlood: If any provider returns HTTP 429
             (Too Many Requests).
@@ -122,7 +127,10 @@ async def async_get_address_from_cep(
     of request parameters such as timeout and proxy settings.
 
     Args:
-        cep (str): The Brazilian postal code (CEP) to query.
+        cep (str): A postal code containing exactly eight ASCII digits.
+            Other characters are ignored and leading zeros are preserved.
+            BrazilCEP checks the structure before network access. The provider
+            determines whether the CEP exists.
         webservice (WebService, optional): The web service to use.
             Defaults to WebService.OPENCEP.
         timeout (int | float | None, optional): Positive finite seconds, default 5.
@@ -133,8 +141,10 @@ async def async_get_address_from_cep(
 
     Raises:
         TypeError: If timeout is a boolean or an unsupported type.
-        ValueError: If the CEP is not a non-empty string or a numeric timeout
-            is nonpositive or nonfinite.
+        ValueError: If the CEP is a non-string, empty or whitespace-only,
+            or a numeric timeout is nonpositive or nonfinite.
+        brazilcep.exceptions.InvalidCEP: If normalization leaves fewer or more
+            than eight ASCII digits.
         KeyError: If the specified web service is not supported.
         brazilcep.exceptions.BlockedByFlood: If any provider returns HTTP 429
             (Too Many Requests).
@@ -156,20 +166,23 @@ async def async_get_address_from_cep(
 
 def _format_cep(cep: str) -> str:
     """
-    Format a Brazilian postal code (CEP) by removing non-numeric characters and validating its structure.
-
-    This function ensures that the input is a valid CEP by stripping out any characters that are not digits.
+    Keep only ASCII digits and validate the CEP length.
 
     Args:
-        cep (str): CEP to be formatted.
+        cep (str): CEP to normalize.
 
     Raises:
-        ValueError: If the input is not a string or is empty.
+        ValueError: If the input is a non-string, empty or whitespace-only.
+        exceptions.InvalidCEP: If the normalized CEP does not have eight digits.
 
     Returns:
-        str: A string containing the formatted CEP.
+        str: The eight digits, including any leading zeros.
     """
     if not isinstance(cep, str) or not cep.strip():
         raise ValueError("CEP must be a non-empty string.")
 
-    return NUMBERS.sub("", cep)
+    normalized = NUMBERS.sub("", cep)
+    if len(normalized) != 8:
+        raise exceptions.InvalidCEP("The provided CEP is invalid.")
+
+    return normalized
