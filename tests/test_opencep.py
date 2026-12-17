@@ -101,17 +101,20 @@ def test_fetch_address_success(requests_mock: Mocker) -> None:
         (503, exceptions.BrazilCEPException),
     ],
 )
+@pytest.mark.parametrize("body", ["", "{", "private error details"])
 async def test_http_status(
-    status: int, error: type[Exception], transports: tuple[Mock, AsyncMock]
+    status: int, error: type[Exception], body: str, transports: tuple[Mock, AsyncMock]
 ) -> None:
     sync_get, async_get = transports
-    sync_get.return_value = async_get.return_value = (status, "")
+    sync_get.return_value = async_get.return_value = (status, body)
     cep = "00000000" if status == 404 else "37503130"
     with pytest.raises(error) as sync_error:
         get_address_from_cep(cep, WebService.OPENCEP)
     with pytest.raises(error) as async_error:
         await async_get_address_from_cep(cep, WebService.OPENCEP)
     assert sync_error.type is async_error.type is error
+    for exc in (sync_error.value, async_error.value):
+        assert "private error details" not in str(exc)
     assert not async_get.await_args.kwargs.get("raise_for_status", False)
     assert (
         sync_get.call_args.kwargs["url"] == async_get.await_args.kwargs["url"] == f"{BASE_URL}{cep}"

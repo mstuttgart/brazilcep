@@ -95,6 +95,9 @@ def get_address_from_cep(
         brazilcep.exceptions.InvalidCEP: If normalization leaves fewer or more
             than eight ASCII digits.
         KeyError: If the specified web service is not supported.
+        brazilcep.exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
+        brazilcep.exceptions.BrazilCEPException: If the decoded JSON is not an object
+            or the provider returns an unexpected HTTP status.
         brazilcep.exceptions.BlockedByFlood: If any provider returns HTTP 429
             (Too Many Requests).
 
@@ -146,6 +149,9 @@ async def async_get_address_from_cep(
         brazilcep.exceptions.InvalidCEP: If normalization leaves fewer or more
             than eight ASCII digits.
         KeyError: If the specified web service is not supported.
+        brazilcep.exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
+        brazilcep.exceptions.BrazilCEPException: If the decoded JSON is not an object
+            or the provider returns an unexpected HTTP status.
         brazilcep.exceptions.BlockedByFlood: If any provider returns HTTP 429
             (Too Many Requests).
 

@@ -17,8 +17,6 @@ Features:
 :license: MIT, see LICENSE for more details.
 """
 
-import json
-
 from . import exceptions, utils
 
 URL = "https://opencep.com/v1/{}"
@@ -68,26 +66,24 @@ def __handle_response(status_code: int, text: str) -> dict:
     Raises:
         exceptions.CEPNotFound: If the CEP is not found (404 status code).
         exceptions.BlockedByFlood: If the provider returns HTTP 429 (Too Many Requests).
-        exceptions.BrazilCEPException: For any other non-successful status codes.
+        exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
+        exceptions.BrazilCEPException: If the JSON root is not an object or the
+            HTTP status is unexpected.
 
     Returns:
         dict: A formatted dictionary containing address information if the request is successful.
     """
-    try:
-        if status_code == 200:
-            response_json = json.loads(text)
-            return __format_response(response_json)
+    if status_code == 200:
+        response_json = utils._decode_json_object(text)
+        return __format_response(response_json)
 
-        if status_code == 404:
-            raise exceptions.CEPNotFound()
+    if status_code == 404:
+        raise exceptions.CEPNotFound()
 
-        if status_code == 429:
-            raise exceptions.BlockedByFlood()
+    if status_code == 429:
+        raise exceptions.BlockedByFlood()
 
-        raise exceptions.BrazilCEPException(f"Unexpected error. Status code: {status_code}")
-
-    except json.JSONDecodeError as e:
-        raise exceptions.BrazilCEPException(f"Failed to parse JSON response: {e}")
+    raise exceptions.BrazilCEPException(f"Unexpected error. Status code: {status_code}")
 
 
 def fetch_address(
@@ -115,7 +111,9 @@ def fetch_address(
         exceptions.InvalidCEP: Raised for invalid CEP requests.
         exceptions.CEPNotFound: Raised when the CEP is not found.
         exceptions.BlockedByFlood: If the provider returns HTTP 429 (Too Many Requests).
-        exceptions.BrazilCEPException: Base class for other exceptions.
+        exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
+        exceptions.BrazilCEPException: If the JSON root is not an object or the
+            HTTP status is unexpected.
 
     Returns:
         dict: A dictionary containing standardized address data.
@@ -149,7 +147,9 @@ async def async_fetch_address(
         exceptions.InvalidCEP: Raised for invalid CEP requests.
         exceptions.CEPNotFound: Raised when the CEP is not found.
         exceptions.BlockedByFlood: If the provider returns HTTP 429 (Too Many Requests).
-        exceptions.BrazilCEPException: Base class for other exceptions.
+        exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
+        exceptions.BrazilCEPException: If the JSON root is not an object or the
+            HTTP status is unexpected.
 
     Returns:
         dict: A dictionary containing standardized address data.

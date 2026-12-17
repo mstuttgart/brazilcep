@@ -1,9 +1,34 @@
 import asyncio
+import json
 
 import aiohttp
 import requests
 
 from . import exceptions
+
+
+def _decode_json_object(text: str) -> dict:
+    """Decode a provider response without validating address fields.
+
+    Args:
+        text: Response body to decode.
+
+    Returns:
+        The decoded JSON object, which may be empty.
+
+    Raises:
+        exceptions.JSONLoadError: If the body is not valid JSON.
+        exceptions.BrazilCEPException: If the top-level value is not an object.
+    """
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise exceptions.JSONLoadError("Provider returned invalid JSON.") from exc
+
+    if not isinstance(payload, dict):
+        raise exceptions.BrazilCEPException("Expected a JSON object from the provider.")
+
+    return payload
 
 
 async def aiohttp_get(

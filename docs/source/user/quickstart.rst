@@ -162,4 +162,16 @@ BrazilCEP provides a set of exceptions to handle errors during the query process
 - :exc:`~brazilcep.exceptions.TooManyRedirects`: Raised when too many redirects occur.
 - :exc:`~brazilcep.exceptions.Timeout`: Raised when a request times out.
 
-All exceptions explicitly raised by BrazilCEP inherit from :exc:`brazilcep.exceptions.BrazilCEPException`.
+For HTTP 200 responses, both lookup functions check JSON syntax first.
+Malformed JSON, an empty body or whitespace alone raises
+:exc:`~brazilcep.exceptions.JSONLoadError`. Its ``__cause__`` is the original
+``json.JSONDecodeError``. You can catch ``JSONLoadError`` with an existing
+``BrazilCEPException`` handler.
+
+A valid JSON value must also be an object. Arrays, strings, numbers, booleans
+and ``null`` raise :exc:`~brazilcep.exceptions.BrazilCEPException`. An empty
+object (``{}``) passes this check. The check does not verify whether individual
+address fields are present or valid.
+
+For HTTP errors, BrazilCEP uses the provider's status mapping even when the
+response body is plain text or malformed JSON.
