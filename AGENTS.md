@@ -108,19 +108,32 @@ Do not implement unrelated roadmap items or speculative improvements.
 
 If requirements are ambiguous or conflict with existing public contracts, request clarification before making consequential changes.
 
-## Git and Release Restrictions
+## Git and GitHub Operations
 
-Unless explicitly authorized:
+Approval of an implementation does not automatically authorize unrelated Git or GitHub operations. Never overwrite or discard unrelated working-tree changes.
 
-- Do not create commits.
-- Do not push branches.
-- Do not merge pull requests.
-- Do not create or modify Git tags.
-- Do not change the package version.
-- Do not publish packages.
-- Do not modify release credentials or secrets.
-- Do not close GitHub issues.
-- Do not overwrite or discard unrelated working-tree changes.
+### Authorized after explicit maintainer approval
+
+- Create development branches.
+- Stage approved changes.
+- Create commits.
+- Push development branches.
+- Create pull requests.
+- Update pull request descriptions.
+- Inspect GitHub issues and CI results.
+- Reference completed issues using GitHub closing keywords.
+
+### Always reserved for the maintainer
+
+- Merge pull requests.
+- Push directly to protected or default branches.
+- Force-push or rewrite shared history.
+- Delete remote branches.
+- Close issues manually.
+- Change package versions.
+- Create release tags or modify existing Git tags.
+- Publish packages.
+- Modify repository settings, release credentials or secrets.
 
 ## Completion Report
 
