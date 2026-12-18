@@ -68,6 +68,16 @@
 
 **CEP** (Código de Endereçamento Postal) or **Postal Address Code** is the Brazilian postal code system created, maintained, and organized by Correios do Brasil (Brazilian Post Office). It consists of eight digits and helps streamline address organization and delivery of mail and packages across Brazil.
 
+## Supported Web Services
+
+| Service                         | Website               | Status   | Rate Limit |
+| ------------------------------- | --------------------- | -------- | ---------- |
+| [OpenCEP](https://opencep.com)  | https://opencep.com   | ✅ Active | Yes        |
+| [ViaCEP](https://viacep.com.br) | https://viacep.com.br | ✅ Active | Yes        |
+| [ApiCEP](https://apicep.com)    | https://apicep.com    | ✅ Active | Yes        |
+
+> [!IMPORTANT]
+> BrazilCEP does not guarantee the availability or support of any third-party query APIs. This library serves as a convenient interface for accessing these services. Please check each service's terms of use and rate limits.
 
 ## Installation
 
@@ -168,63 +178,6 @@ null optional fields become empty strings. OpenCEP and ViaCEP preserve the
 Invalid field types, missing required values and mismatched CEPs raise
 `brazilcep.exceptions.InvalidResponse`.
 
-## Handling lookup errors
-
-All exception imports remain available from `brazilcep.exceptions`. Both lookup
-modes use the same hierarchy.
-
-```text
-BrazilCEPException
-├── InvalidCEP
-├── CEPNotFound
-├── TransportError
-│   ├── ConnectionError
-│   ├── Timeout
-│   ├── HTTPError
-│   ├── URLRequired
-│   └── TooManyRedirects
-└── ProviderError
-    ├── BlockedByFlood
-    └── InvalidResponse
-        └── JSONLoadError
-```
-
-Catch specific exceptions before their parents. `TransportError` covers recognized
-HTTP client failures. `ProviderError` covers rate limits, unexpected statuses and
-unusable responses. Its `InvalidResponse` subclass covers JSON and address errors.
-
-```python
-from brazilcep import exceptions, get_address_from_cep
-
-try:
-    address = get_address_from_cep("37503130")
-except exceptions.Timeout:
-    print("The request timed out.")
-except exceptions.TransportError as error:
-    print("HTTP client failure", error)
-except exceptions.InvalidResponse as error:
-    print("Invalid provider data", error)
-except exceptions.ProviderError as error:
-    print("Provider error", error)
-except exceptions.BrazilCEPException as error:
-    print("Lookup failed", error)
-```
-
-Existing `BrazilCEPException` handlers still catch every library exception.
-Code comparing exact types or direct bases should account for the new categories.
-Public argument errors still use `ValueError`, `TypeError` and `KeyError` where applicable.
-
-## Supported Web Services
-
-| Service                         | Website               | Status   | Rate Limit |
-| ------------------------------- | --------------------- | -------- | ---------- |
-| [OpenCEP](https://opencep.com)  | https://opencep.com   | ✅ Active | Yes        |
-| [ViaCEP](https://viacep.com.br) | https://viacep.com.br | ✅ Active | Yes        |
-| [ApiCEP](https://apicep.com)    | https://apicep.com    | ✅ Active | Yes        |
-
-> [!IMPORTANT]
-> BrazilCEP does not guarantee the availability or support of any third-party query APIs. This library serves as a convenient interface for accessing these services. Please check each service's terms of use and rate limits.
-
 ## Documentation
 
 For comprehensive documentation, including advanced usage, API reference, and migration guides, visit:
@@ -234,7 +187,7 @@ For comprehensive documentation, including advanced usage, API reference, and mi
 ### Quick Links
 
 - [API Reference](https://brazilcep.readthedocs.io/api.html)
-- [Migration from PyCEPCorreios](https://brazilcep.readthedocs.io/api.html#migrate-from-pycepcorreios)
+- [Migration from PyCEPCorreios](https://brazilcep.readthedocs.io/api.html#migration-from-pycepcorreios)
 - [Contributing Guide](https://brazilcep.readthedocs.io/contributing.html)
 - [Changelog](https://github.com/mstuttgart/brazilcep/blob/main/CHANGELOG)
 

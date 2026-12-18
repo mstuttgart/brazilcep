@@ -45,11 +45,15 @@ Starting from version 7.0.0, **BrazilCEP** introduces support for asynchronous o
 Supported CEP APIs
 ------------------
 
-Currently, BrazilCEP supports the following CEP APIs:
+Both lookup functions use OpenCEP by default. BrazilCEP sends requests
+to these provider hosts:
 
-- `ViaCEP <https://viacep.com.br>`_
-- `ApiCEP (WideNet) <https://apicep.com>`_
-- `OpenCEP <https://opencep.com/>`_
+- `OpenCEP <https://opencep.com/>`_ uses ``opencep.com``.
+- `ViaCEP <https://viacep.com.br>`_ uses ``viacep.com.br``.
+- `ApiCEP <https://apicep.com>`_ uses ``cdn.apicep.com``, a subdomain of ``apicep.com``.
+
+The commercial service at ``apicep.com.br`` is unrelated to the supported
+ApiCEP service. BrazilCEP has no provider for that domain.
 
 What is CEP?
 ------------
