@@ -13,15 +13,15 @@
 <p align="center">
 
   <a href="https://github.com/mstuttgart/brazilcep/actions/workflows/test.yml">
-    <img alt="GitHub Workflow Status" src="https://img.shields.io/github/actions/workflow/status/mstuttgart/brazilcep/test.yml?color=fcd800&branch=main">
+    <img alt="GitHub Workflow Status" src="https://img.shields.io/github/actions/workflow/status/mstuttgart/brazilcep/test.yml?branch=main">
   </a>
 
   <a href="https://codecov.io/gh/mstuttgart/brazilcep">
-    <img alt="Codecov" src="https://img.shields.io/codecov/c/github/mstuttgart/brazilcep?color=fcd800">
+    <img alt="Codecov" src="https://codecov.io/gh/mstuttgart/brazilcep/branch/main/graph/badge.svg?color=fcd800">
   </a>
 
   <a href="https://brazilcep.readthedocs.io/">
-    <img alt="Read the Docs" src="https://img.shields.io/readthedocs/brazilcep?color=fcd800">
+    <img alt="Read the Docs" src="https://img.shields.io/readthedocs/brazilcep">
   </a>
 
   <a href="https://pypi.org/project/brazilcep">
@@ -29,11 +29,11 @@
   </a>
 
   <a href="https://pypi.org/project/brazilcep">
-    <img alt="PyPI Version" src="https://img.shields.io/pypi/v/brazilcep.svg">
+    <img alt="PyPI Version" src="https://img.shields.io/pypi/v/brazilcep">
   </a>
 
   <a href="https://pypi.org/project/brazilcep/">
-    <img alt="Python Versions" src="https://img.shields.io/pypi/pyversions/brazilcep.svg">
+    <img alt="Python Versions" src="https://img.shields.io/pypi/pyversions/brazilcep">
   </a>
 
   <a href="https://github.com/mstuttgart/brazilcep/blob/main/LICENSE">
