@@ -17,13 +17,15 @@ Main Features:
 """
 
 import enum
-import math
 from collections.abc import Awaitable, Mapping
 from typing import Protocol, TypeVar
 
-from . import apicep, exceptions, opencep, viacep
+from . import apicep, opencep, viacep
+from . import exceptions as exceptions
 from .types import Address
-from .utils import NUMBERS
+from .validation import NUMBERS as NUMBERS
+from .validation import _format_cep as _format_cep
+from .validation import _validate_timeout as _validate_timeout
 
 DEFAULT_TIMEOUT: int = 5  # in seconds
 
@@ -67,16 +69,6 @@ async_services: dict[WebService, _Provider[Awaitable[Address]]] = {
     WebService.APICEP: apicep.async_fetch_address,
     WebService.OPENCEP: opencep.async_fetch_address,
 }
-
-
-def _validate_timeout(timeout: int | float | None) -> None:
-    """Validate the timeout before dispatching a lookup."""
-    if timeout is None:
-        return
-    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
-        raise TypeError("Timeout must be an integer, a float or None.")
-    if timeout <= 0 or (isinstance(timeout, float) and not math.isfinite(timeout)):
-        raise ValueError("Timeout must be positive and finite.")
 
 
 def get_address_from_cep(
@@ -195,27 +187,3 @@ async def async_get_address_from_cep(
     """
     _validate_timeout(timeout)
     return await async_services[webservice](_format_cep(cep), timeout=timeout, proxies=proxies)
-
-
-def _format_cep(cep: str) -> str:
-    """
-    Keep only ASCII digits and validate the CEP length.
-
-    Args:
-        cep (str): CEP to normalize.
-
-    Raises:
-        ValueError: If the input is a non-string, empty or whitespace-only.
-        exceptions.InvalidCEP: If the normalized CEP does not have eight digits.
-
-    Returns:
-        str: The eight digits, including any leading zeros.
-    """
-    if not isinstance(cep, str) or not cep.strip():
-        raise ValueError("CEP must be a non-empty string.")
-
-    normalized = NUMBERS.sub("", cep)
-    if len(normalized) != 8:
-        raise exceptions.InvalidCEP("The provided CEP is invalid.")
-
-    return normalized

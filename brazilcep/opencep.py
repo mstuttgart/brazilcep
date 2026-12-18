@@ -19,7 +19,7 @@ Features:
 
 from collections.abc import Mapping
 
-from . import exceptions, utils
+from . import exceptions, transport, validation
 from .types import Address
 
 URL = "https://opencep.com/v1/{}"
@@ -48,7 +48,7 @@ def __format_response(response: dict[str, object], requested_cep: str) -> Addres
         "uf": response.get("uf"),
         "complement": response.get("complemento"),
     }
-    return utils._validate_address(fields, requested_cep)
+    return validation._validate_address(fields, requested_cep)
 
 
 def __handle_response(status_code: int, text: str, requested_cep: str) -> Address:
@@ -71,7 +71,7 @@ def __handle_response(status_code: int, text: str, requested_cep: str) -> Addres
         Address: A formatted dictionary containing address information if the request is successful.
     """
     if status_code == 200:
-        response_json = utils._decode_json_object(text)
+        response_json = validation._decode_json_object(text)
         return __format_response(response_json, requested_cep)
 
     if status_code == 404:
@@ -116,7 +116,9 @@ def fetch_address(
     Returns:
         Address: A dictionary containing standardized address data.
     """
-    status_code, text = utils.requests_get(url=URL.format(cep), timeout=timeout, proxies=proxies)
+    status_code, text = transport.requests_get(
+        url=URL.format(cep), timeout=timeout, proxies=proxies
+    )
     return __handle_response(status_code=status_code, text=text, requested_cep=cep)
 
 
@@ -153,7 +155,7 @@ async def async_fetch_address(
     Returns:
         Address: A dictionary containing standardized address data.
     """
-    status_code, text = await utils.aiohttp_get(
+    status_code, text = await transport.aiohttp_get(
         url=URL.format(cep), timeout=timeout, proxies=proxies
     )
     return __handle_response(status_code=status_code, text=text, requested_cep=cep)

@@ -8,7 +8,7 @@ import pytest
 def transports() -> Iterator[tuple[Mock, AsyncMock]]:
     """Mock both HTTP helpers while keeping provider JSON decoding active."""
     with (
-        patch("brazilcep.utils.requests_get") as sync_get,
-        patch("brazilcep.utils.aiohttp_get") as async_get,
+        patch("brazilcep.transport.requests_get") as sync_get,
+        patch("brazilcep.transport.aiohttp_get") as async_get,
     ):
         yield sync_get, async_get

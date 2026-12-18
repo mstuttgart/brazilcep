@@ -19,7 +19,7 @@ Features:
 
 from collections.abc import Mapping
 
-from . import exceptions, utils
+from . import exceptions, transport, validation
 from .types import Address
 
 URL = "https://cdn.apicep.com/file/apicep/{}.json"
@@ -48,7 +48,7 @@ def __format_response(response: dict[str, object], requested_cep: str) -> Addres
         "uf": response.get("state"),
         "complement": "",
     }
-    address = utils._validate_address(fields, requested_cep)
+    address = validation._validate_address(fields, requested_cep)
     address["street"] = address["street"].split(" - até")[0]
     return address
 
@@ -75,7 +75,7 @@ def __handle_response(status_code: int, text: str, requested_cep: str) -> Addres
     """
 
     if status_code == 200:
-        return __format_response(utils._decode_json_object(text), requested_cep)
+        return __format_response(validation._decode_json_object(text), requested_cep)
 
     elif status_code == 404:
         raise exceptions.CEPNotFound()
@@ -121,7 +121,9 @@ def fetch_address(
     """
     # apicep exige que o CEP esteja no formato XXXXX-XXX
     cep = f"{cep[:5]}-{cep[5:]}"
-    status_code, text = utils.requests_get(url=URL.format(cep), timeout=timeout, proxies=proxies)
+    status_code, text = transport.requests_get(
+        url=URL.format(cep), timeout=timeout, proxies=proxies
+    )
     return __handle_response(status_code=status_code, text=text, requested_cep=cep)
 
 
@@ -160,7 +162,7 @@ async def async_fetch_address(
     # apicep exige que o CEP esteja no formato XXXXX-XXX
     cep = f"{cep[:5]}-{cep[5:]}"
 
-    status_code, text = await utils.aiohttp_get(
+    status_code, text = await transport.aiohttp_get(
         url=URL.format(cep), timeout=timeout, proxies=proxies
     )
     return __handle_response(status_code=status_code, text=text, requested_cep=cep)

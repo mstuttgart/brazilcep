@@ -18,6 +18,7 @@ Features:
 :license: MIT, see LICENSE for more details.
 """
 
+from . import utils as utils
 from .__version__ import __version__
 from .client import WebService, async_get_address_from_cep, get_address_from_cep
 from .types import Address
