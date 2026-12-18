@@ -380,7 +380,11 @@ name = "brazilcep"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },
+    { name = "certifi" },
+    { name = "frozenlist" },
+    { name = "idna" },
     { name = "requests" },
+    { name = "urllib3" },
 ]
 
 [package.optional-dependencies]
@@ -413,8 +417,11 @@ docs = [
 [package.metadata]
 requires-dist = [
     { name = "aiohttp", specifier = ">=3.14.5" },
+    { name = "certifi", specifier = ">=2026.10.18" },
     { name = "codecov-cli", marker = "extra == 'coverage'", specifier = ">=2.0.15" },
     { name = "coveralls", marker = "extra == 'coverage'", specifier = ">=3.3.1" },
+    { name = "frozenlist", specifier = ">=1.4.1" },
+    { name = "idna", specifier = ">=3.15" },
     { name = "ipdb", marker = "extra == 'dev'" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.19" },
     { name = "myst-parser", marker = "extra == 'docs'", specifier = ">=1.0,<2.1" },
@@ -433,6 +440,7 @@ requires-dist = [
     { name = "sphinx-autodoc-typehints", marker = "extra == 'docs'", specifier = "==1.23.3" },
     { name = "sphinx-copybutton", marker = "extra == 'docs'", specifier = "==0.5.2" },
     { name = "types-requests", marker = "extra == 'dev'" },
+    { name = "urllib3", specifier = ">=2.8.0" },
 ]
 provides-extras = ["dev", "coverage", "docs"]
 
