@@ -1,12 +1,73 @@
 Changelog
 =========
 
-7.2.0 (2026-02-08)
+8.0.0 (Unreleased)
+------------------
 
-- Add support to Python 3.14
-- Improce README and docs text
+Breaking Changes
+~~~~~~~~~~~~~~~~
 
-7.0.1 (2025-03-16)
+- Drop Python 3.9 support; Python 3.10 is the minimum supported version.
+- Raise minimum runtime dependencies to Requests 2.34.2 and aiohttp 3.14.5.
+- Require CEP inputs to normalize to exactly eight ASCII digits and validate
+  timeout values before lookup.
+- Reject malformed or inconsistent provider responses with typed library
+  exceptions. Exception subclasses and their classifications are now more
+  specific; callers matching exact exception types or direct base classes may
+  need to adjust.
+
+Added
+~~~~~
+
+- Support Python 3.14; the tested range is Python 3.10 through 3.14.
+- Add the public ``Address`` TypedDict for the returned address dictionary.
+- Add a semantic exception hierarchy for input, transport and provider errors.
+- Add minimal standard-library DEBUG diagnostics for provider selection and
+  lookup outcomes.
+
+Changed
+~~~~~~~
+
+- Reorganize provider adapters, shared transport, validation and response
+  normalization while preserving the public functional API.
+- Normalize timeout handling and support proxies in asynchronous requests.
+- Handle HTTP 429 consistently across providers.
+- Validate JSON payloads and address integrity before returning results.
+- Preserve OpenCEP complement information in returned addresses.
+- Enforce ``frozenlist >=1.4.1`` for compatibility across supported Python versions.
+
+Fixed
+~~~~~
+
+- Classify HTTP timeout and connection failures consistently in synchronous
+  and asynchronous lookups.
+- Reject invalid provider payloads rather than returning incomplete or
+  inconsistent address data.
+
+Security
+~~~~~~~~
+
+- Raise HTTP runtime dependency floors and enforce security-related minimum
+  versions of certifi, idna and urllib3.
+- Remove vulnerable Tornado versions from the documentation dependency graph.
+
+Documentation
+~~~~~~~~~~~~~
+
+- Update the user guide and API reference, and add internal architecture
+  documentation with diagrams.
+- Document migration considerations, supported Python versions, provider
+  behavior and diagnostic logging.
+
+Development
+~~~~~~~~~~~
+
+- Modernize development tooling and CI validation, and expand deterministic
+  regression coverage.
+- Include shared test fixtures and the offline test suite in source
+  distributions while keeping tests out of wheels.
+
+7.0.1 (2025-08-16)
 ------------------
 
 - Fixes #104

@@ -18,38 +18,32 @@ BrazilCEP: Query CEP Easily™
     :target: https://pypi.org/project/brazilcep/
     :alt: Python Version Support Badge
 
-**BrazilCEP** is a minimalist and easy-to-use Python library designed to query CEP (Postal Address Code) data.
-
----
+BrazilCEP looks up Brazilian addresses by postal code (CEP). Use
+:func:`brazilcep.get_address_from_cep` for synchronous requests or await
+:func:`brazilcep.async_get_address_from_cep` in asynchronous code.
 
 Quick Example
 -------------
 
-Here’s a simple usage example::
+.. code-block:: python
 
-    >>> import brazilcep
-    >>> brazilcep.get_address_from_cep('37503-130')
-    {
-        'district': 'rua abc',
-        'cep': '37503130',
-        'city': 'city ABC',
-        'street': 'str',
-        'uf': 'str',
-        'complement': 'str',
-    }
+    import brazilcep
 
-Its goal is to provide a unified query interface for multiple search services, simplifying the integration of Python applications with these services.
-
-Starting from version 7.0.0, **BrazilCEP** introduces support for asynchronous operations. 
+    address = brazilcep.get_address_from_cep("37503-130")
+    print(address["city"], address["uf"])
 
 Supported CEP APIs
 ------------------
 
-Currently, BrazilCEP supports the following CEP APIs:
+Both lookup functions use OpenCEP by default. BrazilCEP sends requests
+to these provider hosts:
 
-- `ViaCEP <https://viacep.com.br>`_
-- `ApiCEP (WideNet) <https://apicep.com>`_
-- `OpenCEP <https://opencep.com/>`_
+- `OpenCEP <https://opencep.com/>`_ uses ``opencep.com``.
+- `ViaCEP <https://viacep.com.br>`_ uses ``viacep.com.br``.
+- `ApiCEP <https://apicep.com>`_ uses ``cdn.apicep.com``, a subdomain of ``apicep.com``.
+
+The commercial service at ``apicep.com.br`` is unrelated to the supported
+ApiCEP service. BrazilCEP has no provider for that domain.
 
 What is CEP?
 ------------
@@ -62,41 +56,46 @@ Documentation Overview
 User Guide
 ~~~~~~~~~~
 
-This section provides background information and step-by-step instructions for using BrazilCEP.
-
 .. toctree::
    :maxdepth: 2
 
    user/install
    user/quickstart
 
-API Documentation
-~~~~~~~~~~~~~~~~~
+.. _api-documentation:
 
-For details on specific functions, classes, or methods, refer to this section.
+API Reference
+~~~~~~~~~~~~~
 
 .. toctree::
    :maxdepth: 2
 
    api
 
-Contributor Guide
-~~~~~~~~~~~~~~~~~
+.. _contributor-guide:
 
-If you want to contribute to the project, this section provides all the necessary guidelines.
+Developer Guide
+~~~~~~~~~~~~~~~
 
 .. toctree::
-   :maxdepth: 3
+   :maxdepth: 2
 
    contributing
 
-Release History
-~~~~~~~~~~~~~~~
+Internal Architecture
+~~~~~~~~~~~~~~~~~~~~~
 
-For a detailed changelog of the project, refer to this section.
+.. toctree::
+   :maxdepth: 2
+
+   architecture/index
+
+.. _release-history:
+
+Changelog
+~~~~~~~~~
 
 .. toctree::
    :maxdepth: 1
 
    changes
-

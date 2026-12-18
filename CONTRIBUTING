@@ -1,16 +1,25 @@
 Development Environment
 -----------------------
 
-BrazilCEP supports Python 3.10 and later. Development dependencies
-are managed with uv, and common development tasks are automated
-using Just.
+Install uv and Git, then work from the root of a BrazilCEP checkout.
+Use Python 3.10 or later and a shell with Bash available. The development
+extra provides Just, Prek, Ruff, mypy and pytest.
 
-Install uv before setting up the development environment:
+Check that the lockfile matches the project metadata and install the
+locked development, coverage and documentation dependencies.
 
 .. code-block:: shell
 
+    uv lock --check
     uv sync --locked --extra dev --extra coverage --extra docs
-    uv run --extra dev just setup
+
+Install the Git hooks for this checkout. To run the same checks on all
+files at any time, use the hooks recipe.
+
+.. code-block:: shell
+
+    uv run --extra dev prek install
+    uv run --extra dev just hooks
 
 To list the available development commands:
 
@@ -21,13 +30,15 @@ To list the available development commands:
 Running Tests
 -------------
 
-Run the unit test suite:
+The default unit tests mock provider requests and run offline once the
+environment is ready. Run them for the current Python interpreter:
 
 .. code-block:: shell
 
     uv run --extra dev just test
 
-Run the unit tests across all supported Python versions:
+Run the same tests with Python 3.10 through 3.14 in separate locked
+environments. uv may download interpreters or dependencies during setup:
 
 .. code-block:: shell
 
@@ -45,7 +56,8 @@ Run a specific test case:
 
     uv run --extra dev just test tests/test_apicep.py::test_fetch_address_success
 
-Generate coverage reports:
+Measure statement and branch coverage for the offline suite. The recipe
+writes HTML and XML coverage reports and a JUnit test report:
 
 .. code-block:: shell
 
@@ -70,26 +82,21 @@ service availability and rate limits.
 Code Style
 ----------
 
-BrazilCEP uses Ruff for linting and formatting, Mypy for static
+BrazilCEP uses Ruff for linting and formatting, mypy for static
 type checking, and Prek for Git hooks.
 
-Format the source code:
+Apply Ruff lint fixes and format the source code:
 
 .. code-block:: shell
 
     uv run --extra dev just format
 
-Run static analysis:
+Check Ruff lint rules and formatting without edits, then run
+``mypy --strict brazilcep``:
 
 .. code-block:: shell
 
     uv run --extra dev just lint
-
-Run Git hooks against all files:
-
-.. code-block:: shell
-
-    uv run --extra dev just hooks
 
 Tool configurations are maintained in ``pyproject.toml`` and
 ``.pre-commit-config.yaml``.
@@ -115,6 +122,15 @@ Start a local documentation server with automatic rebuilding:
 Documentation sources are located in ``docs/source`` and published
 at https://brazilcep.readthedocs.io/.
 
+Building Packages
+-----------------
+
+Build the source distribution and wheel in ``dist/`` without publishing them.
+
+.. code-block:: shell
+
+    uv build
+
 Submitting Changes
 ------------------
 
@@ -126,7 +142,9 @@ Before submitting a pull request:
 * Update documentation when public behavior changes.
 * Ensure all local validation checks pass.
 
-Run the complete local validation suite:
+The ``check`` recipe runs ``lint``, ``test``, ``docs-build`` and ``build``, in
+that order. Run hooks, coverage, the full Python matrix and the lockfile
+check separately. Live integration tests remain opt-in.
 
 .. code-block:: shell
 

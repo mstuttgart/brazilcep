@@ -5,37 +5,31 @@ Quickstart
 
 .. module:: brazilcep.client
 
-Eager to get started? This page provides a quick introduction to using BrazilCEP.
-
-First, ensure that:
-
-* BrazilCEP is :ref:`installed <install>`
-
-Let's dive into some simple examples.
+After :ref:`installation <install>`, choose the synchronous or asynchronous
+function to suit your application.
 
 Make a CEP Request
 ------------------
 
-Making a request with BrazilCEP is straightforward.
+.. code-block:: python
 
-Start by importing the BrazilCEP module::
+    import brazilcep
 
-    >>> import brazilcep
+    address = brazilcep.get_address_from_cep("37503-130")
+    print(address)
 
-Next, use the `get_address_from_cep` function to query any CEP::
+An illustrative result for this lookup is shown below. The provider controls
+the address text and CEP formatting.
 
-    >>> address = brazilcep.get_address_from_cep('37503-130')
+.. code-block:: json
 
-The result is a *dict* object called ``address``. You can retrieve all the address information you need from this object::
-
-    >>> address
     {
-        'district': 'rua abc',
-        'cep': '37503130',
-        'city': 'city ABC',
-        'street': 'str',
-        'uf': 'str',
-        'complement': 'até 214/215',
+        "cep": "37503-130",
+        "street": "Rua Geraldino Campista",
+        "district": "Santo Antônio",
+        "city": "Itajubá",
+        "uf": "MG",
+        "complement": "até 214/215"
     }
 
 Address fields
@@ -76,27 +70,22 @@ the provider, which determines whether the CEP exists.
 Asynchronous Requests with BrazilCEP
 ------------------------------------
 
-BrazilCEP (version >= 7.0.0) also supports asynchronous operations , allowing you to retrieve address information for a given CEP without blocking your application. This is particularly useful for web applications or services that require high responsiveness.
-
-To perform an asynchronous request, use the `async_get_address_from_cep` function:
+Await :func:`brazilcep.async_get_address_from_cep` inside a coroutine.
+This example runs as a standalone script.
 
 .. code-block:: python
 
     import asyncio
+
     import brazilcep
 
-    async def main():
-    address = await brazilcep.async_get_address_from_cep('37503-130')
-    print(address)
+    async def main() -> None:
+        address = await brazilcep.async_get_address_from_cep("37503-130")
+        print(address)
 
     asyncio.run(main())
 
-.. note::
-
-    - This function is asynchronous and must be awaited when called.
-    - Ensure that your environment supports asynchronous programming before using this function.
-
-By leveraging asynchronous requests, you can improve the performance and scalability of your applications when working with CEP data.
+.. _quickstart-timeouts:
 
 Timeouts
 --------
@@ -111,6 +100,8 @@ between reads. A response that keeps sending data can take longer than the
 configured interval. For asynchronous lookups, aiohttp applies a total timeout
 to the entire request.
 
+.. _quickstart-proxy:
+
 Proxy
 -----
 
@@ -121,6 +112,8 @@ when Requests merges proxy settings. Other keys can still apply.
 
 All providers use HTTPS, so asynchronous lookups use only the ``https`` entry.
 If it is missing or ``None``, aiohttp receives no explicit proxy.
+
+Replace the example proxy URL with your own before running this code.
 
 .. code-block:: python
 
@@ -134,42 +127,25 @@ If it is missing or ``None``, aiohttp receives no explicit proxy.
 
 For more details, refer to the official `requests documentation <https://requests.readthedocs.io/en/latest/user/advanced/#proxies>`_.
 
-Using Different APIs
----------------------
+.. _using-different-apis:
 
-.. note::
+Choosing a provider
+-------------------
 
-    BrazilCEP is designed for on-demand queries, such as integration into web pages. Bulk querying of CEPs through scripts or other means is not recommended.
+Both functions default to OpenCEP. Pass a :class:`brazilcep.WebService`
+member as the ``webservice`` argument to select a different provider.
 
-.. note::
+.. code-block:: python
 
-    BrazilCEP is not responsible for the functionality, availability, or support of any third-party query APIs. This library simply provides a centralized way to search for CEPs using these services.
+    from brazilcep import WebService, get_address_from_cep
 
-By default, BrazilCEP uses the API provided by the `OpenCEP <https://opencep.com>`_ service.
+    address = get_address_from_cep("37503-130", webservice=WebService.APICEP)
+    print(address)
 
-To use other services, specify the desired service when calling the `get_address_from_cep` function.
+Use BrazilCEP for on-demand lookups. Check the terms of each provider
+before sending requests. BrazilCEP cannot guarantee third-party availability.
 
-Start by importing the BrazilCEP `WebService` class::
-
-    >>> from brazilcep import get_address_from_cep, WebService
-
-Then, call the `get_address_from_cep` method with the `webservice` parameter::
-
-    >>> get_address_from_cep('37503-130', webservice=WebService.APICEP)
-    {
-      'district': 'rua abc',
-      'cep': '37503130',
-      'city': 'city ABC',
-      'street': 'str',
-      'uf': 'str',
-      'complement': '',
-    }
-
-The possible values for the `webservice` parameter are:
-
-* `WebService.APICEP`
-* `WebService.VIACEP`
-* `WebService.OPENCEP`
+.. _quickstart-errors-and-exceptions:
 
 Errors and Exceptions
 ---------------------
@@ -186,14 +162,18 @@ Catch the most specific errors first. For example, a timeout is a
         address = get_address_from_cep("37503130")
     except exceptions.Timeout:
         print("The request timed out.")
-    except exceptions.TransportError as error:
-        print("HTTP client failure", error)
-    except exceptions.InvalidResponse as error:
-        print("Invalid provider data", error)
-    except exceptions.ProviderError as error:
-        print("Provider error", error)
-    except exceptions.BrazilCEPException as error:
-        print("Lookup failed", error)
+    except exceptions.TransportError:
+        print("HTTP client failure")
+    except exceptions.InvalidResponse:
+        print("Invalid provider data")
+    except exceptions.ProviderError:
+        print("Provider error")
+    except exceptions.BrazilCEPException:
+        print("Lookup failed")
+
+Printing raw exception objects can expose request URLs, postal codes or
+other details that BrazilCEP excludes from its diagnostic logs. Use fixed
+messages when the output may be shared.
 
 ``TransportError`` groups recognized HTTP client failures. A response error
 raised by the client becomes ``HTTPError``. When a provider returns an HTTP
@@ -214,6 +194,8 @@ required fields are missing.
 
 For HTTP errors, BrazilCEP uses the provider's status mapping even when the
 response body is plain text or malformed JSON.
+
+.. _quickstart-diagnostic-logging:
 
 Diagnostic logging
 ------------------

@@ -3,43 +3,29 @@
 Installation
 ============
 
-This section of the documentation explains how to install **BrazilCEP**.
-
 Supported Python Versions
 -------------------------
 
-**BrazilCEP** supports the following Python versions:
-
-.. image:: https://img.shields.io/pypi/pyversions/brazilcep.svg
-    :target: https://pypi.org/project/brazilcep/
-    :alt: Python Version Support Badge
+BrazilCEP requires Python 3.10 or later. The test suite currently runs on
+Python 3.10 through 3.14.
 
 Install from PyPI
 -----------------
 
-To install **BrazilCEP** from PyPI, run the following command in your terminal::
+In your Python environment, run the following command::
 
-     pip install brazilcep
+    python -m pip install brazilcep
 
 Install from Source Code
 ------------------------
 
-The source code for **BrazilCEP** is hosted on GitHub and is always available for download.
+To install from a Git checkout, run these commands in a terminal with
+your Python environment active::
 
-1. Clone the public repository::
+    git clone https://github.com/mstuttgart/brazilcep.git
+    cd brazilcep
+    python -m pip install .
 
-         git clone https://github.com/mstuttgart/brazilcep.git
-
-Or download the `tarball <https://github.com/mstuttgart/brazilcep/tarball/main>`_::
-
-         curl -OL https://github.com/mstuttgart/brazilcep/tarball/main
-
-2. Navigate to the project directory::
-
-         cd brazilcep
-
-3. Install the package in editable mode::
-
-         pip install -e .
-
-You can now use **BrazilCEP** in your Python projects.
+Continue to the :ref:`quickstart` for your first lookup. To work on BrazilCEP
+itself, follow the :doc:`Developer Guide </contributing>` for the uv environment
+and development tools.

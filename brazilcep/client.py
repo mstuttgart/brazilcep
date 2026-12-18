@@ -105,6 +105,8 @@ def get_address_from_cep(
     Examples:
         .. code-block:: python
 
+            from brazilcep import WebService, get_address_from_cep
+
             address = get_address_from_cep(
                 "01001000", webservice=WebService.VIACEP
             )
@@ -168,10 +170,17 @@ async def async_get_address_from_cep(
     Examples:
         .. code-block:: python
 
-            address = await async_get_address_from_cep(
-                "01001000", webservice=WebService.VIACEP
-            )
-            print(address)
+            import asyncio
+
+            from brazilcep import WebService, async_get_address_from_cep
+
+            async def main() -> None:
+                address = await async_get_address_from_cep(
+                    "01001000", webservice=WebService.VIACEP
+                )
+                print(address)
+
+            asyncio.run(main())
     """
     _validate_timeout(timeout)
     provider = async_services[webservice]

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 1160" width="480" height="1160" role="img" aria-labelledby="title desc">
+  <title id="title">From a lookup call to an Address</title>
+  <desc id="desc">Read the numbered steps downward. Both modes select one provider before normalizing the CEP. Transport translates request errors. Only status 200 proceeds to JSON decoding. Fields are mapped before validation. The client logs selected failures and re-raises them.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7Z" fill="#315675"/></marker>
+    <style>
+      text { font: 18px sans-serif; fill: #153450 }
+      .label { font-weight: bold }
+      .box { fill: #e4effb; stroke: #406994 }
+      .local { fill: #d9f4ed; stroke: #167365 }
+      .note { fill: #fff0d5; stroke: #92631b }
+      .edge { fill: none; stroke: #315675; stroke-width: 2; marker-end: url(#arrow) }
+    </style>
+  </defs>
+  <rect width="480" height="1160" fill="#fff"/>
+  <rect class="box" x="14" y="12" width="452" height="211" rx="10"/>
+  <text class="label" x="32" y="42">Application and client</text>
+  <text x="32" y="78">01   Call the sync API or await the async API.</text>
+  <text x="32" y="109">02   Validate the timeout.</text>
+  <text x="32" y="140">03   Select one provider callable.</text>
+  <text x="32" y="171">04   Normalize and validate the CEP.</text>
+  <text x="32" y="202">05   Log the selection at DEBUG.</text>
+  <path class="edge" d="M240 223V253"/>
+  <rect class="box" x="14" y="256" width="452" height="117" rx="10"/>
+  <text class="label" x="32" y="286">Client to adapter</text>
+  <text x="32" y="321">06   Call or await the selected adapter.</text>
+  <text x="32" y="352">07   Build the provider URL.</text>
+  <path class="edge" d="M240 373V403"/>
+  <rect class="box" x="14" y="406" width="452" height="166" rx="10"/>
+  <text class="label" x="32" y="436">Transport</text>
+  <text x="32" y="470">08   Requests blocks or aiohttp awaits I/O.</text>
+  <text x="32" y="501">09   Log status, then get response text.</text>
+  <rect class="note" x="26" y="520" width="428" height="39" rx="6"/>
+  <text x="38" y="546">On client failure, translate and raise here.</text>
+  <path class="edge" d="M240 572V602"/>
+  <rect class="box" x="14" y="605" width="452" height="94" rx="10"/>
+  <text class="label" x="32" y="634">Adapter</text>
+  <text x="32" y="663">10   Interpret the provider status.</text>
+  <text x="77" y="686">Any status other than 200 raises.</text>
+  <path class="edge" d="M240 699V742"/>
+  <text class="label" x="256" y="727">200 only</text>
+  <rect class="local" x="14" y="745" width="452" height="196" rx="10"/>
+  <text class="label" x="32" y="776">Adapter and shared validation</text>
+  <text x="32" y="810">11   Decode JSON and require an object.</text>
+  <text x="77" y="837">ViaCEP checks erro before mapping.</text>
+  <text x="32" y="870">12   Map fields, then validate the address.</text>
+  <text x="77" y="899">ApiCEP trims the street suffix last.</text>
+  <path class="edge" d="M240 941V971"/>
+  <rect class="local" x="14" y="974" width="452" height="56" rx="10"/>
+  <text class="label" x="32" y="1009">13   Return the Address dictionary.</text>
+  <rect class="note" x="14" y="1052" width="452" height="96" rx="10"/>
+  <text class="label" x="32" y="1081">Failure path during dispatch</text>
+  <text x="32" y="1109">The client logs Timeout, other TransportError</text>
+  <text x="32" y="1133">or InvalidResponse at DEBUG and re-raises.</text>
+</svg>

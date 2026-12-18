@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 770" width="480" height="770" role="img" aria-labelledby="title desc">
+  <title id="title">One lookup, one provider</title>
+  <desc id="desc">The consumer chooses a functional API. The registry supplies the selected callable. client.py invokes that adapter. Local validation supports the client and adapter. Shared transport uses one HTTP library to reach the selected service.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7Z" fill="#315675"/></marker>
+    <style>
+      text { font: 18px sans-serif; fill: #153450; text-anchor: middle }
+      .label { font-weight: bold }
+      .box { fill: #e4effb; stroke: #406994 }
+      .local { fill: #d9f4ed; stroke: #167365 }
+      .edge { fill: none; stroke: #315675; stroke-width: 2; marker-end: url(#arrow) }
+    </style>
+  </defs>
+  <rect width="480" height="770" fill="#fff"/>
+  <rect x="12" y="87" width="456" height="494" rx="16" fill="#f6f9fc" stroke="#66819b" stroke-width="2"/>
+  <text x="76" y="114" class="label">BrazilCEP</text>
+  <rect class="box" x="66" y="12" width="348" height="51" rx="10"/>
+  <text x="240" y="44" class="label">Consumer application</text>
+  <path class="edge" d="M240 63V127"/>
+  <rect class="box" x="31" y="130" width="418" height="85" rx="9"/>
+  <text x="240" y="155" class="label">Functional API in client.py</text>
+  <text x="240" y="180">Call get_address_from_cep</text>
+  <text x="240" y="203">or await async_get_address_from_cep</text>
+  <path class="edge" d="M159 215V244"/>
+  <rect class="box" x="31" y="247" width="256" height="65" rx="9"/>
+  <text x="159" y="273" class="label">Provider registry</text>
+  <text x="159" y="297">Supplies the callable</text>
+  <path class="edge" d="M302 215V328H260V341"/>
+  <rect class="box" x="31" y="344" width="256" height="103" rx="9"/>
+  <text x="159" y="371" class="label">client.py calls one adapter</text>
+  <text x="159" y="398">OpenCEP (default),</text>
+  <text x="159" y="423">ViaCEP or ApiCEP</text>
+  <rect class="local" x="317" y="247" width="132" height="200" rx="9"/>
+  <text x="383" y="277" class="label">Shared</text>
+  <text x="383" y="300" class="label">validation</text>
+  <text x="383" y="336">Inputs</text>
+  <text x="383" y="360">JSON</text>
+  <text x="383" y="384">Address</text>
+  <text x="383" y="424">Local only</text>
+  <path class="edge" d="M383 215V244"/>
+  <path class="edge" d="M287 395H314"/>
+  <path class="edge" d="M159 447V479"/>
+  <rect class="box" x="31" y="482" width="418" height="72" rx="9"/>
+  <text x="240" y="512" class="label">Shared HTTP transport</text>
+  <text x="240" y="538">One request path per lookup</text>
+  <path class="edge" d="M240 554V606"/>
+  <rect class="local" x="31" y="609" width="418" height="55" rx="9"/>
+  <text x="240" y="643">Requests (sync) or aiohttp (async)</text>
+  <path class="edge" d="M240 664V693"/>
+  <rect x="31" y="696" width="418" height="62" rx="9" fill="#fff0d5" stroke="#92631b"/>
+  <text x="240" y="722" class="label">Selected external service</text>
+  <text x="240" y="746">OpenCEP, ViaCEP or ApiCEP</text>
+</svg>

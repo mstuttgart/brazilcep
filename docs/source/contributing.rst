@@ -1,1 +1,4 @@
+Developer Guide
+===============
+
 .. include:: ../../CONTRIBUTING
