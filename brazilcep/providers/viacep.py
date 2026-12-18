@@ -61,9 +61,9 @@ def __handle_response(status_code: int, text: str, requested_cep: str) -> Addres
         requested_cep (str): Postal code used for the lookup.
 
     Raises:
-        exceptions.CEPNotFound: If the CEP is not found in the API response.
-        exceptions.InvalidCEP: If the provided CEP is invalid.
-        exceptions.BlockedByFlood: If the provider returns HTTP 429 (Too Many Requests).
+        exceptions.CEPNotFound: If the response has a truthy ``erro`` value.
+        exceptions.InvalidCEP: If ViaCEP returns HTTP 400.
+        exceptions.BlockedByFlood: If the provider returns HTTP 429.
         exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
         exceptions.InvalidResponse: If the JSON root or address is invalid.
         exceptions.ProviderError: If the provider returns an unexpected HTTP status.
@@ -98,7 +98,7 @@ def fetch_address(
     address information for the specified CEP (postal code).
 
     Args:
-        cep (str): The CEP to be searched.
+        cep (str): Eight ASCII digits without punctuation.
         timeout (int | float | None, optional): Requests connection and read inactivity limits
             in seconds. None disables the timeout.
         proxies (Mapping[str, str | None] | None, optional): Full proxy mapping for Requests.
@@ -110,9 +110,9 @@ def fetch_address(
         exceptions.URLRequired: Raised if an invalid URL is used for the request.
         exceptions.TooManyRedirects: Raised if too many redirects occur.
         exceptions.Timeout: Raised if the request times out.
-        exceptions.InvalidCEP: Raised if the provided CEP is invalid.
-        exceptions.CEPNotFound: Raised if the CEP is not found in the API response.
-        exceptions.BlockedByFlood: If the provider returns HTTP 429 (Too Many Requests).
+        exceptions.InvalidCEP: If ViaCEP returns HTTP 400.
+        exceptions.CEPNotFound: If the response has a truthy ``erro`` value.
+        exceptions.BlockedByFlood: If the provider returns HTTP 429.
         exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
         exceptions.InvalidResponse: If the JSON root or address is invalid.
         exceptions.ProviderError: If the provider returns an unexpected HTTP status.
@@ -136,7 +136,7 @@ async def async_fetch_address(
     address information for the specified CEP (postal code).
 
     Args:
-        cep (str): The CEP to be searched.
+        cep (str): Eight ASCII digits without punctuation.
         timeout (int | float | None, optional): aiohttp total request limit
             in seconds. None disables the timeout.
         proxies (Mapping[str, str | None] | None, optional): Only the ``https`` proxy is used.
@@ -145,12 +145,11 @@ async def async_fetch_address(
         exceptions.TransportError: If the HTTP client reports a request failure.
         exceptions.ConnectionError: Raised for connection errors.
         exceptions.HTTPError: Raised for HTTP errors.
-        exceptions.URLRequired: Raised if an invalid URL is used for the request.
         exceptions.TooManyRedirects: Raised if too many redirects occur.
         exceptions.Timeout: Raised if the request times out.
-        exceptions.InvalidCEP: Raised if the provided CEP is invalid.
-        exceptions.CEPNotFound: Raised if the CEP is not found in the API response.
-        exceptions.BlockedByFlood: If the provider returns HTTP 429 (Too Many Requests).
+        exceptions.InvalidCEP: If ViaCEP returns HTTP 400.
+        exceptions.CEPNotFound: If the response has a truthy ``erro`` value.
+        exceptions.BlockedByFlood: If the provider returns HTTP 429.
         exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
         exceptions.InvalidResponse: If the JSON root or address is invalid.
         exceptions.ProviderError: If the provider returns an unexpected HTTP status.

@@ -61,8 +61,8 @@ def __handle_response(status_code: int, text: str, requested_cep: str) -> Addres
         requested_cep (str): Postal code used for the lookup.
 
     Raises:
-        exceptions.CEPNotFound: If the CEP is not found (404 status code).
-        exceptions.BlockedByFlood: If the provider returns HTTP 429 (Too Many Requests).
+        exceptions.CEPNotFound: If the provider returns HTTP 404.
+        exceptions.BlockedByFlood: If the provider returns HTTP 429.
         exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
         exceptions.InvalidResponse: If the JSON root or address is invalid.
         exceptions.ProviderError: If the provider returns an unexpected HTTP status.
@@ -94,7 +94,7 @@ def fetch_address(
     returns a standardized address dictionary.
 
     Args:
-        cep (str): The CEP to be searched.
+        cep (str): Eight ASCII digits without punctuation.
         timeout (int | float | None, optional): Requests connection and read inactivity limits
             in seconds. None disables the timeout.
         proxies (Mapping[str, str | None] | None, optional): Full proxy mapping for Requests.
@@ -106,9 +106,8 @@ def fetch_address(
         exceptions.URLRequired: Raised for invalid URLs.
         exceptions.TooManyRedirects: Raised for too many redirects.
         exceptions.Timeout: Raised when the request times out.
-        exceptions.InvalidCEP: Raised for invalid CEP requests.
-        exceptions.CEPNotFound: Raised when the CEP is not found.
-        exceptions.BlockedByFlood: If the provider returns HTTP 429 (Too Many Requests).
+        exceptions.CEPNotFound: If the provider returns HTTP 404.
+        exceptions.BlockedByFlood: If the provider returns HTTP 429.
         exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
         exceptions.InvalidResponse: If the JSON root or address is invalid.
         exceptions.ProviderError: If the provider returns an unexpected HTTP status.
@@ -133,7 +132,7 @@ async def async_fetch_address(
     returns a standardized address dictionary.
 
     Args:
-        cep (str): The CEP to be searched.
+        cep (str): Eight ASCII digits without punctuation.
         timeout (int | float | None, optional): aiohttp total request limit
             in seconds. None disables the timeout.
         proxies (Mapping[str, str | None] | None, optional): Only the ``https`` proxy is used.
@@ -142,12 +141,10 @@ async def async_fetch_address(
         exceptions.TransportError: If the HTTP client reports a request failure.
         exceptions.ConnectionError: Raised for connection errors.
         exceptions.HTTPError: Raised for HTTP errors.
-        exceptions.URLRequired: Raised for invalid URLs.
         exceptions.TooManyRedirects: Raised for too many redirects.
         exceptions.Timeout: Raised when the request times out.
-        exceptions.InvalidCEP: Raised for invalid CEP requests.
-        exceptions.CEPNotFound: Raised when the CEP is not found.
-        exceptions.BlockedByFlood: If the provider returns HTTP 429 (Too Many Requests).
+        exceptions.CEPNotFound: If the provider returns HTTP 404.
+        exceptions.BlockedByFlood: If the provider returns HTTP 429.
         exceptions.JSONLoadError: If an HTTP 200 response contains invalid JSON.
         exceptions.InvalidResponse: If the JSON root or address is invalid.
         exceptions.ProviderError: If the provider returns an unexpected HTTP status.

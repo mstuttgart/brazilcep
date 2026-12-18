@@ -33,11 +33,11 @@ Your PR description goes here.
 -->
 
 - [ ] I've followed the [contributing guidelines][contributing-guidelines]
-- [ ] I've successfully run `make check`, all checks and tests are green
+- [ ] I've successfully run `uv run --extra dev --extra coverage --extra docs just check`, all checks and tests are green
 
 <!--
   Thanks again for your contribution!
 -->
 
-[contributing-guidelines]: https://github.com/mstuttgart/brazilcep/blob/dev/CONTRIBUTING.md
+[contributing-guidelines]: https://github.com/mstuttgart/brazilcep/blob/main/CONTRIBUTING
 [docs]: https://brazilcep.readthedocs.io

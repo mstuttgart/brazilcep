@@ -12,7 +12,7 @@
 
 <p align="center">
 
-  <a href="https://github.com/mstuttgart/brazilcep/actions?query=workflow%3A%22Github+CI%22">
+  <a href="https://github.com/mstuttgart/brazilcep/actions/workflows/test.yml">
     <img alt="GitHub Workflow Status" src="https://img.shields.io/github/actions/workflow/status/mstuttgart/brazilcep/test.yml?color=fcd800&branch=main">
   </a>
 
@@ -70,18 +70,18 @@
 
 ## Supported Web Services
 
-| Service                         | Website               | Status   | Rate Limit |
-| ------------------------------- | --------------------- | -------- | ---------- |
-| [OpenCEP](https://opencep.com)  | https://opencep.com   | ✅ Active | Yes        |
-| [ViaCEP](https://viacep.com.br) | https://viacep.com.br | ✅ Active | Yes        |
-| [ApiCEP](https://apicep.com)    | https://apicep.com    | ✅ Active | Yes        |
+| Service                         | Website               |
+| ------------------------------- | --------------------- |
+| [OpenCEP](https://opencep.com)  | https://opencep.com   |
+| [ViaCEP](https://viacep.com.br) | https://viacep.com.br |
+| [ApiCEP](https://apicep.com)    | https://apicep.com    |
 
 > [!IMPORTANT]
 > BrazilCEP does not guarantee the availability or support of any third-party query APIs. This library serves as a convenient interface for accessing these services. Please check each service's terms of use and rate limits.
 
 ## Installation
 
-BrazilCEP requires Python 3.9 or higher.
+BrazilCEP requires Python 3.10 or higher.
 
 Install using [pip](https://pip.pypa.io/):
 
@@ -188,8 +188,8 @@ For comprehensive documentation, including advanced usage, API reference, and mi
 
 - [API Reference](https://brazilcep.readthedocs.io/api.html)
 - [Migration from PyCEPCorreios](https://brazilcep.readthedocs.io/api.html#migration-from-pycepcorreios)
-- [Contributing Guide](https://brazilcep.readthedocs.io/contributing.html)
-- [Changelog](https://github.com/mstuttgart/brazilcep/blob/main/CHANGELOG)
+- [Developer Guide](https://brazilcep.readthedocs.io/contributing.html)
+- [Changelog](https://brazilcep.readthedocs.io/changes.html)
 
 ## Contributing
 
@@ -200,7 +200,7 @@ Contributions are welcome! Here's how you can help:
 3. 📝 **Improve documentation** - Help make the docs clearer
 4. 🔧 **Submit pull requests** - Fix bugs or add features
 
-Please read our [Contributing Guide](https://brazilcep.readthedocs.io/contributing.html) before submitting a pull request.
+Please read our [Developer Guide](https://brazilcep.readthedocs.io/contributing.html) before submitting a pull request.
 
 ## License
 
