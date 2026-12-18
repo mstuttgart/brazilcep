@@ -16,7 +16,9 @@ Main Features:
 :license: MIT, see LICENSE for more details.
 """
 
-from collections.abc import Mapping
+import logging
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 
 from . import apicep as apicep
 from . import exceptions as exceptions
@@ -32,7 +34,26 @@ from .validation import NUMBERS as NUMBERS
 from .validation import _format_cep as _format_cep
 from .validation import _validate_timeout as _validate_timeout
 
+logger = logging.getLogger(__name__)
+
 DEFAULT_TIMEOUT: int = 5  # in seconds
+
+
+@contextmanager
+def _log_lookup(service: WebService) -> Iterator[None]:
+    """Report lookup outcomes without request data or exception details."""
+    logger.debug("Selected provider %s", service.name)
+    try:
+        yield
+    except exceptions.Timeout:
+        logger.debug("HTTP timeout for %s", service.name)
+        raise
+    except exceptions.TransportError:
+        logger.debug("HTTP transport failure for %s", service.name)
+        raise
+    except exceptions.InvalidResponse:
+        logger.debug("Invalid provider response from %s", service.name)
+        raise
 
 
 def get_address_from_cep(
@@ -90,7 +111,10 @@ def get_address_from_cep(
             print(address)
     """
     _validate_timeout(timeout)
-    return services[webservice](_format_cep(cep), timeout=timeout, proxies=proxies)
+    provider = services[webservice]
+    normalized = _format_cep(cep)
+    with _log_lookup(webservice):
+        return provider(normalized, timeout=timeout, proxies=proxies)
 
 
 async def async_get_address_from_cep(
@@ -150,4 +174,7 @@ async def async_get_address_from_cep(
             print(address)
     """
     _validate_timeout(timeout)
-    return await async_services[webservice](_format_cep(cep), timeout=timeout, proxies=proxies)
+    provider = async_services[webservice]
+    normalized = _format_cep(cep)
+    with _log_lookup(webservice):
+        return await provider(normalized, timeout=timeout, proxies=proxies)

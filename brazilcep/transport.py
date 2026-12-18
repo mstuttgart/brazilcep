@@ -1,6 +1,7 @@
 """Per-request HTTP helpers and transport exception translation."""
 
 import asyncio
+import logging
 from collections.abc import Mapping
 from typing import cast
 
@@ -8,6 +9,16 @@ import aiohttp
 import requests
 
 from . import exceptions
+
+logger = logging.getLogger(__name__)
+
+
+def _log_status(status: int) -> None:
+    """Emit one diagnostic per HTTP response."""
+    if status == 429:
+        logger.debug("HTTP status %d (rate limited)", status)
+    else:
+        logger.debug("HTTP status %d", status)
 
 
 async def aiohttp_get(
@@ -42,6 +53,7 @@ async def aiohttp_get(
             proxy = proxies.get("https") if proxies is not None else None
 
             async with session.get(url, timeout=client_timeout, proxy=proxy) as response:
+                _log_status(response.status)
                 if raise_for_status:
                     response.raise_for_status()
 
@@ -95,6 +107,7 @@ def requests_get(
         # entries, although types-requests only accepts string values.
         request_proxies = None if proxies is None else cast(dict[str, str], dict(proxies))
         response = requests.get(url, timeout=timeout, proxies=request_proxies)
+        _log_status(response.status_code)
         return response.status_code, response.text
 
     except requests.exceptions.Timeout as exc:

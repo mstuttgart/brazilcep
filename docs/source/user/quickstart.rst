@@ -214,3 +214,19 @@ required fields are missing.
 
 For HTTP errors, BrazilCEP uses the provider's status mapping even when the
 response body is plain text or malformed JSON.
+
+Diagnostic logging
+------------------
+
+To see provider selection, HTTP status codes and lookup failures, enable
+``DEBUG`` for the ``brazilcep`` logger in your application::
+
+    import logging
+
+    logging.basicConfig(level=logging.WARNING)
+    logging.getLogger("brazilcep").setLevel(logging.DEBUG)
+
+BrazilCEP does not configure logging output. Your application controls
+handlers and levels. If logging is already configured, set the logger level
+and ensure your handler accepts ``DEBUG`` records. HTTP libraries have their
+own loggers and may include request URLs in their output.
