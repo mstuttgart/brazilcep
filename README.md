@@ -145,39 +145,6 @@ address = get_address_from_cep("37503-130", webservice=WebService.VIACEP)
 address = get_address_from_cep("37503-130", webservice=WebService.APICEP)
 ```
 
-## Response Format
-
-Both lookup functions return ordinary Python dictionaries. You can import the
-public `Address` TypedDict to annotate a result:
-
-```python
-from brazilcep import Address, get_address_from_cep
-
-address: Address = get_address_from_cep("37503130")
-```
-
-All six keys are required and their values are strings. Type checkers use
-`Address` to check your code. BrazilCEP validates provider data at runtime
-before returning the dictionary. The result has the following structure:
-
-```python
-{
-    "cep": str,  # Postal code (e.g., '37503-130')
-    "street": str,  # Street name (e.g., 'Rua Geraldino Campista')
-    "district": str,  # Neighborhood/district (e.g., 'Santo Antônio')
-    "city": str,  # City name (e.g., 'Itajubá')
-    "uf": str,  # State abbreviation (e.g., 'MG')
-    "complement": str,  # Additional information (may be empty)
-}
-```
-
-The returned CEP keeps its original formatting and must match the eight ASCII
-digits requested. The CEP, city and UF must be nonblank strings. Missing or
-null optional fields become empty strings. OpenCEP and ViaCEP preserve the
-`complemento` field as `complement`. ApiCEP returns an empty complement.
-Invalid field types, missing required values and mismatched CEPs raise
-`brazilcep.exceptions.InvalidResponse`.
-
 ## Documentation
 
 For comprehensive documentation, including advanced usage, API reference, and migration guides, visit:
