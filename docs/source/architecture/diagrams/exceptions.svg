@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 820" width="480" height="820" role="img" aria-labelledby="title desc">
+  <title id="title">BrazilCEP exception inheritance</title>
+  <desc id="desc">Arrows lead from each parent to its direct subclasses. InvalidCEP, CEPNotFound, TransportError and ProviderError share the root. Five transport errors derive from TransportError. BlockedByFlood and InvalidResponse derive from ProviderError. JSONLoadError derives from InvalidResponse.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#315675"/></marker>
+    <style>
+      text { font: 19px sans-serif; fill: #153450 }
+      .label { font-weight: bold }
+      .cep { fill: #fff0d5; stroke: #92631b }
+      .transport { fill: #e4effb; stroke: #406994 }
+      .provider { fill: #d9f4ed; stroke: #167365 }
+      .tree { fill: none; stroke: #315675; stroke-width: 2; marker-end: url(#arrow) }
+    </style>
+  </defs>
+  <rect width="480" height="820" fill="#fff"/>
+  <text x="16" y="30">Arrows point to direct subclasses.</text>
+  <rect x="14" y="49" width="452" height="52" rx="9" fill="#153450"/>
+  <text class="label" x="32" y="82" style="fill:#fff">BrazilCEPException</text>
+
+  <path class="tree" d="M34 101V149H66"/>
+  <path class="tree" d="M34 149V207H66"/>
+  <path class="tree" d="M34 207V274H66"/>
+  <path class="tree" d="M34 274V619H66"/>
+  <rect class="cep" x="69" y="127" width="397" height="44" rx="8"/>
+  <text x="86" y="156">InvalidCEP</text>
+  <rect class="cep" x="69" y="185" width="397" height="44" rx="8"/>
+  <text x="86" y="214">CEPNotFound</text>
+
+  <rect class="transport" x="69" y="251" width="397" height="46" rx="8"/>
+  <text class="label" x="86" y="281">TransportError</text>
+  <path class="tree" d="M90 297V340H122"/>
+  <path class="tree" d="M90 340V395H122"/>
+  <path class="tree" d="M90 395V450H122"/>
+  <path class="tree" d="M90 450V505H122"/>
+  <path class="tree" d="M90 505V560H122"/>
+  <rect class="transport" x="125" y="319" width="341" height="42" rx="8"/>
+  <text x="142" y="347">ConnectionError</text>
+  <rect class="transport" x="125" y="374" width="341" height="42" rx="8"/>
+  <text x="142" y="402">Timeout</text>
+  <rect class="transport" x="125" y="429" width="341" height="42" rx="8"/>
+  <text x="142" y="457">HTTPError</text>
+  <rect class="transport" x="125" y="484" width="341" height="42" rx="8"/>
+  <text x="142" y="512">URLRequired</text>
+  <rect class="transport" x="125" y="539" width="341" height="42" rx="8"/>
+  <text x="142" y="567">TooManyRedirects</text>
+
+  <rect class="provider" x="69" y="596" width="397" height="46" rx="8"/>
+  <text class="label" x="86" y="626">ProviderError</text>
+  <path class="tree" d="M90 642V678H122"/>
+  <path class="tree" d="M90 678V733H122"/>
+  <rect class="provider" x="125" y="657" width="341" height="42" rx="8"/>
+  <text x="142" y="685">BlockedByFlood</text>
+  <rect class="provider" x="125" y="712" width="341" height="42" rx="8"/>
+  <text class="label" x="142" y="740">InvalidResponse</text>
+  <path class="tree" d="M146 754V788H178"/>
+  <rect class="provider" x="181" y="767" width="285" height="42" rx="8"/>
+  <text x="198" y="795">JSONLoadError</text>
+</svg>

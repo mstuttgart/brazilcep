@@ -82,6 +82,14 @@ Developer Guide
 
    contributing
 
+Internal Architecture
+~~~~~~~~~~~~~~~~~~~~~
+
+.. toctree::
+   :maxdepth: 2
+
+   architecture/index
+
 .. _release-history:
 
 Changelog

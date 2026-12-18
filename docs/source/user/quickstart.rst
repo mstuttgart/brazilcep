@@ -85,6 +85,8 @@ This example runs as a standalone script.
 
     asyncio.run(main())
 
+.. _quickstart-timeouts:
+
 Timeouts
 --------
 
@@ -97,6 +99,8 @@ Requests applies the synchronous timeout separately to connecting and waiting
 between reads. A response that keeps sending data can take longer than the
 configured interval. For asynchronous lookups, aiohttp applies a total timeout
 to the entire request.
+
+.. _quickstart-proxy:
 
 Proxy
 -----
@@ -140,6 +144,8 @@ member as the ``webservice`` argument to select a different provider.
 
 Use BrazilCEP for on-demand lookups. Check the terms of each provider
 before sending requests. BrazilCEP cannot guarantee third-party availability.
+
+.. _quickstart-errors-and-exceptions:
 
 Errors and Exceptions
 ---------------------
@@ -188,6 +194,8 @@ required fields are missing.
 
 For HTTP errors, BrazilCEP uses the provider's status mapping even when the
 response body is plain text or malformed JSON.
+
+.. _quickstart-diagnostic-logging:
 
 Diagnostic logging
 ------------------
