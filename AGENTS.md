@@ -163,3 +163,15 @@ A task is ready for review when:
 - Limitations and unresolved issues are explicitly documented.
 
 Final approval remains the responsibility of the maintainer.
+
+## Documentation Guidelines
+
+- Treat README.md as a minimal project landing page.
+- Preserve its existing visual identity, centered logo, centered navigation links, and overall layout.
+- Do not redesign, reorganize, or expand README.md unnecessarily.
+- Add information to README.md only when essential to project discovery, installation, or basic usage.
+- Place detailed technical explanations, advanced examples, API contracts, and architectural decisions in the dedicated documentation.
+- Maintain architecture documentation with diagrams that explain module responsibilities, dependencies, and request flows.
+- Keep architecture diagrams consistent with the actual implementation.
+- Prefer maintainable, version-controlled diagram sources.
+- Preserve the educational value of the project by documenting important architectural decisions and their rationale.
