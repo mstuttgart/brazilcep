@@ -175,3 +175,24 @@ Final approval remains the responsibility of the maintainer.
 - Keep architecture diagrams consistent with the actual implementation.
 - Prefer maintainable, version-controlled diagram sources.
 - Preserve the educational value of the project by documenting important architectural decisions and their rationale.
+
+## Architectural Philosophy and Scope
+
+BrazilCEP follows the Unix philosophy: do one thing and do it well.
+
+Its primary responsibility is to retrieve address information from a Brazilian postal code (CEP), abstracting provider-specific behavior through a simple, reliable and consistent interface.
+
+- Prefer simplicity, correctness, maintainability and backward compatibility over feature expansion.
+- Keep the functional API as a first-class interface.
+- Avoid speculative abstractions and optimizations without demonstrated user needs.
+- Prefer stateless operations and automatic resource management.
+- Leave caching, persistence, retry policies, provider fallback, rate limiting and business rules to consuming applications unless a concrete need justifies their inclusion.
+- Respect provider usage policies and restrictions. Do not introduce mechanisms intended to circumvent provider limits.
+- Evaluate new providers based on demonstrated user needs, reliability, maintenance costs and meaningful benefits.
+- Do not introduce paid or authenticated providers without explicit maintainer approval.
+- Provide meaningful, structured errors that allow consumers to make their own recovery decisions.
+- Do not expand the library's scope merely because an upstream provider offers additional capabilities.
+
+Persistent HTTP clients, automatic resilience mechanisms and address caching are deferred architectural proposals, not current implementation requirements.
+
+Any expansion of these responsibilities requires explicit maintainer approval.
