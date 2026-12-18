@@ -138,6 +138,76 @@ ApiCEP
 .. autofunction:: brazilcep.apicep.fetch_address
 .. autofunction:: brazilcep.apicep.async_fetch_address
 
+.. _migration-to-8:
+
+Migration to 8.0.0
+------------------
+
+BrazilCEP 8.0.0 raises the minimum supported Python version to 3.10. The
+currently tested range is Python 3.10 through 3.14, with no upper version
+restriction stated by the package metadata.
+
+The minimum runtime requirements are:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Dependency
+     - Minimum version
+   * - ``requests``
+     - 2.34.2
+   * - ``aiohttp``
+     - 3.14.5
+   * - ``certifi``
+     - 2026.10.18
+   * - ``idna``
+     - 3.15
+   * - ``urllib3``
+     - 2.8.0
+   * - ``frozenlist``
+     - 1.4.1
+
+Installing BrazilCEP normally installs these requirements through package
+metadata; consumers do not need to install each dependency separately. The
+transitive floors are declared explicitly to ensure compatible and patched
+versions are selected when resolving the HTTP clients' dependency graph.
+
+The functional API, public import paths and compatibility interfaces remain
+available. Both lookup functions still return the same ordinary dictionary;
+``Address`` adds a static ``TypedDict`` contract without wrapping that result
+in a runtime model. These are backward-compatible additions and typing help.
+
+Input and response validation is stricter. CEP input is normalized and must
+contain exactly eight ASCII digits after normalization. Timeout values are
+validated before lookup. Requests uses connect/read inactivity timeouts,
+whereas aiohttp uses a total timeout; see the :ref:`quickstart` for details.
+Malformed or inconsistent provider data now raises the appropriate
+``BrazilCEPException`` subclass instead of being passed through. Exception
+classification is more specific, so callers that test exact exception types
+or direct base classes may need to update their handlers. Public argument
+validation can also raise built-in ``TypeError``, ``ValueError`` or
+``KeyError`` exceptions.
+
+Minimal diagnostic records are available at DEBUG level through Python's
+standard logging module. The library does not configure logging output; the
+consuming application controls levels and handlers. See
+:ref:`the diagnostic logging guide <quickstart-diagnostic-logging>`.
+
+For example, the asynchronous functional API remains usable as before:
+
+.. code-block:: python
+
+    import asyncio
+    from brazilcep import async_get_address_from_cep
+
+    async def main() -> None:
+        address = await async_get_address_from_cep("37503-130")
+        print(address["city"])
+
+    asyncio.run(main())
+
+.. _migration-from-pycepcorreios:
+
 Migration from PyCEPCorreios
 ----------------------------
 
