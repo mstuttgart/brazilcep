@@ -16,59 +16,23 @@ Main Features:
 :license: MIT, see LICENSE for more details.
 """
 
-import enum
-from collections.abc import Awaitable, Mapping
-from typing import Protocol, TypeVar
+from collections.abc import Mapping
 
-from . import apicep, opencep, viacep
+from . import apicep as apicep
 from . import exceptions as exceptions
+from . import opencep as opencep
+from . import viacep as viacep
+from .providers.registry import WebService as WebService
+from .providers.registry import _Provider as _Provider
+from .providers.registry import _Result as _Result
+from .providers.registry import async_services as async_services
+from .providers.registry import services as services
 from .types import Address
 from .validation import NUMBERS as NUMBERS
 from .validation import _format_cep as _format_cep
 from .validation import _validate_timeout as _validate_timeout
 
 DEFAULT_TIMEOUT: int = 5  # in seconds
-
-
-class WebService(enum.Enum):
-    """Enum representing the available web services for CEP queries.
-
-    Attributes:
-        VIACEP: ViaCEP web service.
-        APICEP: ApiCEP web service.
-        OPENCEP: OpenCEP web service.
-    """
-
-    VIACEP = 1
-    APICEP = 2
-    OPENCEP = 3
-
-
-_Result = TypeVar("_Result", covariant=True)
-
-
-class _Provider(Protocol[_Result]):
-    """Provider lookup accepting the client's named request options."""
-
-    def __call__(
-        self,
-        cep: str,
-        timeout: int | float | None = None,
-        proxies: Mapping[str, str | None] | None = None,
-    ) -> _Result: ...
-
-
-services: dict[WebService, _Provider[Address]] = {
-    WebService.VIACEP: viacep.fetch_address,
-    WebService.APICEP: apicep.fetch_address,
-    WebService.OPENCEP: opencep.fetch_address,
-}
-
-async_services: dict[WebService, _Provider[Awaitable[Address]]] = {
-    WebService.VIACEP: viacep.async_fetch_address,
-    WebService.APICEP: apicep.async_fetch_address,
-    WebService.OPENCEP: opencep.async_fetch_address,
-}
 
 
 def get_address_from_cep(
